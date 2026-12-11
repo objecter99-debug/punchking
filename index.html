@@ -3175,7 +3175,7 @@
       function tryShockwaveSplash(isCritOrJust) {
         const swLv = cardLevel('shockwave_punch');
         if (swLv <= 0 || !isCritOrJust) return;
-        if (STATE.targets.length > 0 && STATE.targets[0].kind !== 'GREEN' && STATE.targets[0].kind !== 'DASH') {
+        if (STATE.targets.length > 0 && STATE.targets[0].kind !== 'GREEN' && STATE.targets[0].kind !== 'DASH' && !STATE.targets[0].guardActive && !STATE.targets[0].finishReady) {
           const nextT = STATE.targets[0];
           const nm = getTargetMetrics(nextT);
           nextT.hp -= 2 * swLv;
@@ -3209,7 +3209,7 @@
         }
 
         let knocked = 0;
-        while (knocked < maxChain && STATE.targets.length > 0 && (STATE.targets[0].kind === 'RED' || STATE.targets[0].kind === 'GUARD') && !STATE.targets[0].isBoss) {
+        while (knocked < maxChain && STATE.targets.length > 0 && (STATE.targets[0].kind === 'RED' || (STATE.targets[0].kind === 'GUARD' && !STATE.targets[0].guardActive)) && !STATE.targets[0].isBoss) {
           const victim = STATE.targets.shift();
           const vm = getTargetMetrics(victim);
           knocked += 1;
@@ -3863,24 +3863,14 @@
           if (performance.now() <= inertiaGraceUntil) return;
 
           triggerPunchAnim(tapSide === 'auto' ? null : tapSide);
-          front.hp -= 1;
           front.hitFlash = 0.08;
+          front.wrongSwipeFlash = 0.22;
           front.squash = 0.85;
-          front.shakeX = (Math.random() < 0.5 ? -1 : 1) * 12;
-          front.z = Math.max(SWIPE_ZONE_Z + 0.02, front.z - 0.055);
-
-          if (front.hp > 0) {
-            sound.playGlassClink();
-            triggerShake(3, 0.05);
-            spawnDebris(m.x, m.y, '#cbd5e1', 3, 0.5);
-          } else {
-            STATE.targets.shift();
-            STATE.totalCleared += 1;
-            sound.playDullShatter();
-            spawnDebris(m.x, m.y, '#94a3b8', 11, 0.78);
-            spawnDebris(m.x, m.y, '#475569', 7, 0.68);
-            triggerShake(5, 0.07);
-          }
+          front.shakeX = (Math.random() < 0.5 ? -1 : 1) * 10;
+          front.z = Math.max(SWIPE_ZONE_Z + 0.02, front.z - 0.03);
+          sound.playGlassClink();
+          triggerShake(3, 0.05);
+          spawnFloatingText(m.x, m.y - 26, '👆 스와이프!', '#8ee4b5', 0.95);
           return;
         }
 
