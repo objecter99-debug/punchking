@@ -1212,7 +1212,7 @@
           </button>
           <button id="help-btn" type="button" class="help-btn" aria-label="게임 방법">?</button>
         </div>
-        <img id="title-logo-img" class="title-logo-img" src="./assets/logo.png" alt="길냥이의 영역 확장" />
+        <img id="title-logo-img" class="title-logo-img" src="./assets/logo.png?v=20261212" alt="길냥이의 영역 확장" />
         <h1 class="title-main" id="title-logo-text" style="font-size:26px; margin-bottom:4px;">길냥이의 영역 확장</h1>
 
         <div class="rank-summary">
@@ -1831,11 +1831,12 @@
         'bg_rooftop_1', 'bg_rooftop_2', 'bg_rooftop_3', 'bg_rooftop_4', 'bg_rooftop_5'
       ];
 
+      const ASSET_VER = '20261212';
       ASSET_KEYS.forEach((key) => {
         const img = new Image();
         img.onload = () => { ASSETS[key] = img; };
         img.onerror = () => {};
-        img.src = `./assets/${key}.png`;
+        img.src = `./assets/${key}.png?v=${ASSET_VER}`;
       });
 
       function getAsset(key) {
