@@ -3863,14 +3863,24 @@
           if (performance.now() <= inertiaGraceUntil) return;
 
           triggerPunchAnim(tapSide === 'auto' ? null : tapSide);
+          front.hp -= 1;
           front.hitFlash = 0.08;
-          front.wrongSwipeFlash = 0.22;
           front.squash = 0.85;
-          front.shakeX = (Math.random() < 0.5 ? -1 : 1) * 10;
-          front.z = Math.max(SWIPE_ZONE_Z + 0.02, front.z - 0.03);
-          sound.playGlassClink();
-          triggerShake(3, 0.05);
-          spawnFloatingText(m.x, m.y - 26, '👆 스와이프!', '#8ee4b5', 0.95);
+          front.shakeX = (Math.random() < 0.5 ? -1 : 1) * 12;
+          front.z = Math.max(SWIPE_ZONE_Z + 0.02, front.z - 0.055);
+
+          if (front.hp > 0) {
+            sound.playGlassClink();
+            triggerShake(3, 0.05);
+            spawnDebris(m.x, m.y, '#cbd5e1', 3, 0.5);
+          } else {
+            STATE.targets.shift();
+            STATE.totalCleared += 1;
+            sound.playDullShatter();
+            spawnDebris(m.x, m.y, '#94a3b8', 11, 0.78);
+            spawnDebris(m.x, m.y, '#475569', 7, 0.68);
+            triggerShake(5, 0.07);
+          }
           return;
         }
 
@@ -4551,14 +4561,33 @@
         }
 
         const queueGap = STATE.feverTimer > 0 ? 0.10 : 0.13;
+        const frontTarget = STATE.targets[0];
+        const frontStalledSwipe = Boolean(
+          frontTarget &&
+          !frontTarget.isBoss &&
+          (frontTarget.kind === 'DASH' || frontTarget.guardActive || frontTarget.kind === 'GREEN') &&
+          frontTarget.z >= 0.54
+        );
+
         for (let i = 0; i < STATE.targets.length; i++) {
           const t = STATE.targets[i];
           const isFront = i === 0;
+          const isOvertaking = !isFront && frontStalledSwipe && t.z >= frontTarget.z - 0.34;
 
-          const desiredOffset = t.kind === 'RUSH'
-            ? t.lane * 0.54
-            : (isFront ? 0 : t.weaveDir * Math.min(0.68, t.z * 1.35));
-          t.xOffset += (desiredOffset - t.xOffset) * Math.min(1, simDt * 9.5);
+          let desiredOffset;
+          if (t.kind === 'RUSH') {
+            desiredOffset = t.lane * 0.54;
+          } else if (isFront) {
+            const passer = frontStalledSwipe && STATE.targets[1] && STATE.targets[1].z >= t.z - 0.22 ? STATE.targets[1] : null;
+            desiredOffset = passer ? -passer.weaveDir * 0.28 : 0;
+          } else if (isOvertaking) {
+            const zDiff = t.z - frontTarget.z;
+            const passArc = Math.max(0, 1 - Math.abs(zDiff) / 0.32);
+            desiredOffset = t.weaveDir * (0.38 + passArc * 0.52);
+          } else {
+            desiredOffset = t.weaveDir * Math.min(0.68, t.z * 1.35);
+          }
+          t.xOffset += (desiredOffset - t.xOffset) * Math.min(1, simDt * 8.5);
 
           const isSwipeSpecial = t.kind === 'DASH' || t.guardActive || t.kind === 'GREEN' || t.finishReady;
           const swipeReadyNow = isFront && isSwipeSpecial && (t.z >= SWIPE_ZONE_Z || t.finishReady);
@@ -4577,8 +4606,14 @@
           } else {
             const zStep = t.speed * speedMult * simDt * (t.finishReady ? 0.22 : focusSlow);
             if (!isFront && STATE.targets[i - 1]) {
-              const maxBackZ = Math.max(0.08, STATE.targets[i - 1].z - queueGap);
-              t.z = Math.min(maxBackZ, t.z + zStep);
+              const prev = STATE.targets[i - 1];
+              const canFlowPastPrev = frontStalledSwipe && prev === frontTarget;
+              if (canFlowPastPrev) {
+                t.z += zStep * 1.06;
+              } else {
+                const maxBackZ = Math.max(0.08, prev.z - queueGap);
+                t.z = Math.min(maxBackZ, t.z + zStep);
+              }
             } else {
               t.z += zStep;
             }
@@ -4588,6 +4623,10 @@
           if (t.wrongSwipeFlash > 0) t.wrongSwipeFlash = Math.max(0, t.wrongSwipeFlash - dt);
           if (t.squash > 0) t.squash = Math.max(0, t.squash - dt * 7.5);
           t.shakeX *= 0.78;
+        }
+
+        if (STATE.targets.length > 1 && !STATE.targets.some((x) => x.isBoss)) {
+          STATE.targets.sort((a, b) => b.z - a.z);
         }
 
         if (STATE.targets.length > 0 && STATE.targets[0].z >= 1.0) {
