@@ -3886,6 +3886,7 @@
         if (front.kind === 'DASH') {
           if (performance.now() <= inertiaGraceUntil) return;
           triggerPunchAnim(tapSide === 'auto' ? null : tapSide);
+          front.wrongSwipeFlash = 0.22;
           sound.playGuardClang();
           triggerShake(4, 0.07);
           spawnShockwave(m.x, m.y, '#c084fc', m.size * 0.45);
@@ -3893,25 +3894,18 @@
         }
 
         if (front.guardActive) {
+          if (performance.now() <= inertiaGraceUntil) return;
           triggerPunchAnim(tapSide === 'auto' ? null : tapSide);
-          front.guardHp = (front.guardHp || 3) - 1;
           front.hitFlash = 0.07;
+          front.wrongSwipeFlash = 0.22;
           front.squash = 0.75;
           front.shakeX = (Math.random() < 0.5 ? -1 : 1) * 12;
-          front.z = Math.max(HIT_ZONE_Z + 0.02, front.z - 0.055);
-          if (front.guardHp <= 0) {
-            front.guardActive = false;
-            front.color = '#f04452';
-            sound.playGuardBreak();
-            triggerShake(9, 0.13);
-            spawnShockwave(m.x, m.y, '#38bdf8', m.size * 0.95);
-            spawnDebris(m.x, m.y, '#7dd3fc', 12, 1.0);
-          } else {
-            sound.playGuardClang();
-            triggerShake(5, 0.07);
-            spawnShockwave(m.x, m.y, '#38bdf8', m.size * 0.48);
-            spawnDebris(m.x, m.y, '#7dd3fc', 4, 0.6);
-          }
+          front.z = Math.max(HIT_ZONE_Z + 0.02, front.z - 0.02);
+          sound.playGuardClang();
+          triggerShake(5, 0.07);
+          spawnShockwave(m.x, m.y, '#38bdf8', m.size * 0.48);
+          spawnDebris(m.x, m.y, '#7dd3fc', 4, 0.6);
+          spawnFloatingText(m.x, m.y - 26, '👆 스와이프!', '#7dd3fc', 0.95);
           return;
         }
 
@@ -3929,15 +3923,15 @@
         }
 
         if (front.isBoss && front.finishReady) {
+          if (performance.now() <= inertiaGraceUntil) return;
           triggerPunchAnim(tapSide === 'auto' ? null : tapSide);
-          front.finishTaps += 1;
           front.hitFlash = 0.08;
+          front.wrongSwipeFlash = 0.22;
           front.squash = 0.85;
-          front.z = Math.max(HIT_ZONE_Z + 0.05, front.z - 0.04);
-          sound.playPunch(8, true);
-          if (front.finishTaps >= 3) {
-            clearFrontTarget(front, m, 'BOSS_SMASH', true);
-          }
+          front.z = Math.max(HIT_ZONE_Z + 0.05, front.z - 0.02);
+          sound.playGuardClang();
+          spawnShockwave(m.x, m.y, '#ffd166', m.size * 0.55);
+          spawnFloatingText(m.x, m.y - 30, '👆 화살표 스와이프!', '#ffd166', 1.0);
           return;
         }
 
