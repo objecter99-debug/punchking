@@ -1,0 +1,5040 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>분노의 퇴근길: 질주 러너</title>
+  <style>
+    :root {
+      --bg-outer: #070b14;
+      --toss-blue: #3182f6;
+      --ink: #191f28;
+      --ink-sub: rgba(25, 31, 40, 0.65);
+      --glass-light: rgba(255, 255, 255, 0.82);
+      --glass-tile: rgba(255, 255, 255, 0.56);
+      --glass-muted: rgba(15, 23, 42, 0.065);
+      --glass-border: rgba(255, 255, 255, 0.68);
+      --danger-red: #f04452;
+      --item-green: #10b981;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: radial-gradient(circle at 50% 25%, #182747 0%, var(--bg-outer) 74%);
+      font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+      overflow: hidden;
+      overscroll-behavior: none;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    #game-shell {
+      position: relative;
+      width: 100%;
+      max-width: 460px;
+      height: 100dvh;
+      max-height: 940px;
+      background: #0f172a;
+      overflow: hidden;
+      box-shadow: 0 30px 80px rgba(0, 0, 0, 0.85);
+    }
+
+    @media (min-width: 480px) {
+      #game-shell {
+        height: 94vh;
+        aspect-ratio: 9 / 16;
+        width: auto;
+        border-radius: 30px;
+        border: 1px solid rgba(255, 255, 255, 0.18);
+      }
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    #hud {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      padding: 14px 14px 0;
+      pointer-events: none;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .hud-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .pill {
+      background: rgba(15, 23, 42, 0.48);
+      backdrop-filter: blur(18px) saturate(170%);
+      -webkit-backdrop-filter: blur(18px) saturate(170%);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 6px 20px rgba(0, 0, 0, 0.28);
+      color: #ffffff;
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-size: 12.5px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .sector-pill {
+      background: rgba(49, 130, 246, 0.68);
+      border-color: rgba(147, 197, 253, 0.45);
+      font-size: 11.5px;
+      font-weight: 800;
+      letter-spacing: -0.2px;
+      padding: 5px 10px;
+    }
+
+    .hearts-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 5px 10px;
+    }
+
+    .hud-svg-heart {
+      width: 15px;
+      height: 15px;
+      display: block;
+      transition: transform 0.16s ease, opacity 0.16s ease;
+    }
+
+    .hud-svg-heart.empty {
+      opacity: 0.28;
+      transform: scale(0.88);
+    }
+
+    .hud-svg-icon {
+      width: 15px;
+      height: 15px;
+      display: block;
+    }
+
+    .title-logo-img {
+      display: none;
+      width: 100%;
+      max-width: 240px;
+      max-height: 72px;
+      object-fit: contain;
+      margin: 0 auto 8px;
+    }
+
+    @keyframes comboPop {
+      0% { transform: scale(1); }
+      45% { transform: scale(1.24); }
+      100% { transform: scale(1); }
+    }
+
+    .combo-pill.pop {
+      animation: comboPop 0.18s ease-out;
+    }
+
+    .score-pill {
+      font-variant-numeric: tabular-nums;
+      font-size: 13.5px;
+      font-weight: 900;
+      letter-spacing: -0.3px;
+    }
+
+    .combo-pill {
+      background: rgba(245, 158, 11, 0.82);
+      border-color: rgba(253, 224, 71, 0.6);
+      color: #ffffff;
+      font-size: 11.5px;
+      font-weight: 900;
+      padding: 4px 9px;
+      font-variant-numeric: tabular-nums;
+      display: none;
+    }
+
+    .combo-pill.active {
+      display: inline-flex;
+    }
+
+    #mute-btn {
+      pointer-events: auto;
+      cursor: pointer;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: rgba(15, 23, 42, 0.48);
+      backdrop-filter: blur(18px) saturate(170%);
+      -webkit-backdrop-filter: blur(18px) saturate(170%);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 6px 18px rgba(0, 0, 0, 0.24);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      transition: transform 0.1s ease;
+    }
+
+    #mute-btn:active { transform: scale(0.9); }
+
+    .fever-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .fever-icon {
+      font-size: 12px;
+      line-height: 1;
+      filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.6));
+    }
+
+    .fever-track {
+      flex: 1;
+      height: 6px;
+      background: rgba(15, 23, 42, 0.46);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    #fever-fill {
+      width: 0%;
+      height: 100%;
+      background: linear-gradient(90deg, #f59e0b, #fbbf24, #fef08a);
+      border-radius: 999px;
+      transition: width 0.08s ease-out;
+    }
+
+    #buffs-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      justify-content: flex-end;
+    }
+
+    .buff-chip {
+      font-size: 11px;
+      font-weight: 900;
+      padding: 2px 8px;
+      border-radius: 999px;
+      color: #ffffff;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3);
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .buff-onepunch { background: rgba(16, 185, 129, 0.72); border: 1px solid rgba(110, 231, 183, 0.7); }
+    .buff-shield   { background: rgba(14, 165, 233, 0.72); border: 1px solid rgba(125, 211, 252, 0.7); }
+
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(7, 11, 20, 0.48);
+      backdrop-filter: blur(9px);
+      -webkit-backdrop-filter: blur(9px);
+      z-index: 30;
+      pointer-events: auto;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 18px;
+    }
+
+    .overlay.hidden {
+      display: none !important;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 356px;
+      max-height: 92dvh;
+      overflow-y: auto;
+      background: var(--glass-light);
+      backdrop-filter: blur(28px) saturate(190%);
+      -webkit-backdrop-filter: blur(28px) saturate(190%);
+      border-radius: 26px;
+      padding: 22px 18px 18px;
+      text-align: center;
+      border: 1px solid var(--glass-border);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.88), 0 24px 60px rgba(0, 0, 0, 0.5);
+      color: var(--ink);
+    }
+
+    .badge-mini {
+      display: inline-block;
+      background: rgba(49, 130, 246, 0.14);
+      border: 1px solid rgba(49, 130, 246, 0.22);
+      color: var(--toss-blue);
+      font-size: 11px;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+      letter-spacing: -0.2px;
+    }
+
+    .title-main {
+      font-size: 22px;
+      font-weight: 900;
+      letter-spacing: -0.8px;
+      color: var(--ink);
+      margin-bottom: 6px;
+    }
+
+    .mini-legend {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      margin: 10px 0 14px;
+    }
+
+    .mini-chip {
+      background: var(--glass-tile);
+      border: 1px solid rgba(255, 255, 255, 0.72);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8);
+      border-radius: 999px;
+      padding: 6px 13px;
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--ink);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .gear-title {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--ink);
+      text-align: left;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .gear-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 7px;
+      margin-bottom: 16px;
+    }
+
+    .gear-btn {
+      background: var(--glass-tile);
+      border: 1.5px solid rgba(255, 255, 255, 0.65);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75);
+      border-radius: 16px;
+      padding: 10px 6px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      transition: all 0.14s ease;
+      text-align: center;
+    }
+
+    .gear-btn.selected {
+      background: rgba(49, 130, 246, 0.14);
+      border-color: var(--toss-blue);
+      box-shadow: 0 6px 16px rgba(49, 130, 246, 0.22);
+      transform: translateY(-1px);
+    }
+
+    .gear-icon { font-size: 20px; }
+    .gear-name { font-size: 11px; font-weight: 800; color: var(--ink); letter-spacing: -0.3px; }
+    .gear-desc { font-size: 9.5px; font-weight: 700; color: var(--ink-sub); line-height: 1.25; }
+
+    .btn {
+      width: 100%;
+      border: none;
+      border-radius: 14px;
+      padding: 13px 16px;
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: -0.2px;
+      cursor: pointer;
+      transition: transform 0.1s ease, opacity 0.12s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn:active { transform: scale(0.97); opacity: 0.9; }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #3b82f6, #2563eb);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 8px 22px rgba(49, 130, 246, 0.35);
+    }
+
+    .btn-ad {
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 8px 20px rgba(16, 185, 129, 0.32);
+      margin-bottom: 8px;
+    }
+
+    .btn-secondary {
+      background: var(--glass-tile);
+      border: 1px solid rgba(255, 255, 255, 0.72);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8);
+      color: var(--ink);
+      margin-bottom: 8px;
+    }
+
+    .btn-ghost {
+      background: rgba(255, 255, 255, 0.38);
+      color: var(--ink);
+      border: 1px solid rgba(255, 255, 255, 0.62);
+      padding: 11px 12px;
+      font-size: 13px;
+    }
+
+    #fork-overlay {
+      z-index: 35;
+      background: rgba(7, 11, 20, 0.5);
+    }
+
+    .fork-header {
+      color: #ffffff;
+      text-align: center;
+      margin-bottom: 16px;
+    }
+
+    .fork-header h2 {
+      font-size: 20px;
+      font-weight: 900;
+      letter-spacing: -0.5px;
+      text-shadow: 0 4px 16px rgba(0, 0, 0, 0.55);
+      margin-bottom: 6px;
+    }
+
+    #fork-status {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 800;
+      padding: 5px 13px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.26);
+      color: #fde047;
+    }
+
+    .fork-gates {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      width: 100%;
+      max-width: 356px;
+      transition: opacity 0.18s ease, filter 0.18s ease;
+    }
+
+    .fork-gates.locked {
+      opacity: 0.42;
+      pointer-events: none;
+    }
+
+    .rogue-card {
+      position: relative;
+      overflow: hidden;
+      backdrop-filter: blur(24px) saturate(180%);
+      -webkit-backdrop-filter: blur(24px) saturate(180%);
+      border: 1px solid rgba(255, 255, 255, 0.34);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.38), 0 14px 32px rgba(0, 0, 0, 0.38);
+      border-radius: 18px;
+      padding: 13px 14px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      color: #ffffff;
+      text-align: left;
+      transition: transform 0.12s ease;
+      touch-action: none;
+    }
+
+    .rogue-card.holding { transform: scale(0.97); }
+
+    .card-domino   { background: linear-gradient(135deg, rgba(245, 158, 11, 0.72), rgba(217, 119, 6, 0.78)); border-color: rgba(253, 224, 71, 0.65); }
+    .card-counter  { background: linear-gradient(135deg, rgba(14, 165, 233, 0.72), rgba(37, 99, 235, 0.78)); border-color: rgba(125, 211, 252, 0.65); }
+    .card-berserk  { background: linear-gradient(135deg, rgba(239, 68, 68, 0.72), rgba(185, 28, 28, 0.78)); border-color: rgba(252, 165, 165, 0.65); }
+    .card-caffeine { background: linear-gradient(135deg, rgba(16, 185, 129, 0.72), rgba(5, 150, 105, 0.78)); border-color: rgba(110, 231, 183, 0.65); }
+    .card-route    { background: linear-gradient(135deg, rgba(147, 51, 234, 0.72), rgba(109, 40, 217, 0.78)); border-color: rgba(216, 180, 254, 0.65); }
+    .card-safe     { background: linear-gradient(135deg, rgba(20, 184, 166, 0.72), rgba(14, 116, 144, 0.78)); border-color: rgba(94, 234, 212, 0.65); }
+
+    .rogue-fill {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 0%;
+      background: rgba(255, 255, 255, 0.32);
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    .rogue-emoji {
+      position: relative;
+      z-index: 2;
+      font-size: 26px;
+      width: 42px;
+      height: 42px;
+      border-radius: 13px;
+      background: rgba(255, 255, 255, 0.18);
+      border: 1px solid rgba(255, 255, 255, 0.26);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      pointer-events: none;
+    }
+
+    .rogue-body {
+      position: relative;
+      z-index: 2;
+      flex: 1;
+      pointer-events: none;
+    }
+
+    .rogue-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 3px;
+    }
+
+    .rogue-name { font-size: 14px; font-weight: 900; letter-spacing: -0.3px; color: #ffffff; }
+
+    .rogue-tag {
+      font-size: 10px;
+      font-weight: 800;
+      background: rgba(0, 0, 0, 0.32);
+      color: #ffffff;
+      padding: 2px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .rogue-desc { font-size: 11.5px; font-weight: 700; color: rgba(255, 255, 255, 0.92); line-height: 1.35; }
+
+    .fork-deck-summary {
+      margin-top: 10px;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: rgba(255, 255, 255, 0.85);
+      max-width: 356px;
+      text-align: center;
+      min-height: 18px;
+    }
+
+    .score-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin: 10px 0 12px;
+    }
+
+    .stat-tile {
+      background: var(--glass-tile);
+      border: 1px solid rgba(255, 255, 255, 0.72);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8);
+      border-radius: 14px;
+      padding: 10px 6px;
+    }
+
+    .stat-label { font-size: 10.5px; font-weight: 700; color: var(--ink-sub); margin-bottom: 3px; }
+    .stat-val { font-size: 14px; font-weight: 900; color: var(--ink); font-variant-numeric: tabular-nums; }
+
+    #ad-overlay { z-index: 45; }
+
+    .ad-ring {
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      border: 3px solid rgba(49, 130, 246, 0.2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 14px;
+      font-size: 16px;
+      font-weight: 900;
+      color: var(--toss-blue);
+      position: relative;
+    }
+
+    .ad-spinner {
+      position: absolute;
+      inset: -3px;
+      border-radius: 50%;
+      border: 3px solid transparent;
+      border-top-color: var(--toss-blue);
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .title-top-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .title-top-right {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .help-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.72);
+      background: var(--glass-tile);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 2px 6px rgba(15, 23, 42, 0.08);
+      color: var(--ink-sub);
+      font-size: 13px;
+      font-weight: 900;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.1s ease, background 0.14s ease;
+    }
+
+    .help-btn:active { transform: scale(0.92); }
+
+    #howto-overlay { z-index: 40; }
+
+    .howto-sub {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink-sub);
+      margin-top: -4px;
+      margin-bottom: 12px;
+    }
+
+    .howto-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 14px;
+      text-align: left;
+    }
+
+    .howto-row {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      background: var(--glass-tile);
+      border: 1px solid rgba(255, 255, 255, 0.72);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.82);
+      border-radius: 14px;
+      padding: 10px 11px;
+    }
+
+    .howto-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 19px;
+      flex-shrink: 0;
+      border: 1px solid rgba(255, 255, 255, 0.7);
+    }
+
+    .howto-icon.red {
+      background: rgba(240, 68, 82, 0.14);
+      border-color: rgba(240, 68, 82, 0.28);
+    }
+
+    .howto-icon.swipe {
+      background: linear-gradient(135deg, rgba(14, 165, 233, 0.18), rgba(168, 85, 247, 0.2));
+      border-color: rgba(139, 92, 246, 0.3);
+    }
+
+    .howto-icon.buff {
+      background: rgba(16, 185, 129, 0.15);
+      border-color: rgba(16, 185, 129, 0.3);
+    }
+
+    .howto-text { flex: 1; min-width: 0; }
+
+    .howto-title {
+      font-size: 13px;
+      font-weight: 900;
+      color: var(--ink);
+      margin-bottom: 2px;
+      letter-spacing: -0.2px;
+    }
+
+    .howto-desc {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--ink-sub);
+      line-height: 1.38;
+      word-break: keep-all;
+    }
+
+    .howto-desc strong {
+      color: var(--ink);
+      font-weight: 800;
+    }
+
+    .coin-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: rgba(254, 243, 199, 0.78);
+      color: #b45309;
+      border: 1px solid rgba(252, 211, 77, 0.8);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75);
+      font-size: 12px;
+      font-weight: 900;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .mode-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+      background: var(--glass-muted);
+      border: 1px solid rgba(255, 255, 255, 0.45);
+      padding: 3px;
+      border-radius: 13px;
+      margin-bottom: 10px;
+    }
+
+    .mode-btn {
+      border: none;
+      border-radius: 10px;
+      padding: 7px 6px;
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--ink-sub);
+      background: transparent;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .mode-btn.active {
+      background: rgba(255, 255, 255, 0.88);
+      color: var(--toss-blue);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    }
+
+    .daily-banner {
+      display: none;
+      background: rgba(238, 242, 255, 0.75);
+      border: 1px solid rgba(196, 181, 253, 0.85);
+      color: #5b21b6;
+      border-radius: 12px;
+      padding: 7px 10px;
+      font-size: 11.5px;
+      font-weight: 800;
+      margin-bottom: 10px;
+      text-align: center;
+    }
+
+    .daily-banner.show { display: block; }
+
+    .title-actions {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+      align-items: stretch;
+    }
+
+    .btn-shop {
+      background: rgba(25, 31, 40, 0.84);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+      padding: 12px 14px;
+      font-size: 13px;
+      white-space: nowrap;
+      border-radius: 14px;
+    }
+
+    #shop-overlay { z-index: 42; }
+
+    .shop-section-title {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--ink);
+      text-align: left;
+      margin: 12px 0 6px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .shop-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .shop-row {
+      background: var(--glass-tile);
+      border-radius: 14px;
+      padding: 9px 10px;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      text-align: left;
+      border: 1px solid rgba(255, 255, 255, 0.68);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.78);
+    }
+
+    .shop-row.equipped {
+      background: rgba(49, 130, 246, 0.14);
+      border-color: var(--toss-blue);
+    }
+
+    .shop-emoji { font-size: 20px; width: 30px; text-align: center; flex-shrink: 0; }
+    .shop-info { flex: 1; min-width: 0; }
+    .shop-name { font-size: 12.5px; font-weight: 800; color: var(--ink); }
+    .shop-desc { font-size: 10.5px; font-weight: 600; color: var(--ink-sub); }
+
+    .shop-act-btn {
+      border: none;
+      border-radius: 9px;
+      padding: 7px 10px;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+      background: var(--toss-blue);
+      color: #ffffff;
+    }
+
+    .shop-act-btn.owned { background: rgba(51, 61, 75, 0.85); color: #ffffff; }
+    .shop-act-btn.active { background: #10b981; color: #ffffff; cursor: default; }
+    .shop-act-btn:disabled { background: rgba(148, 163, 184, 0.35); color: #64748b; cursor: not-allowed; }
+
+    .hook-banner {
+      background: rgba(255, 247, 237, 0.82);
+      border: 1px solid rgba(253, 186, 116, 0.85);
+      color: #c2410c;
+      border-radius: 12px;
+      padding: 7px 10px;
+      font-size: 12px;
+      font-weight: 800;
+      margin: 8px 0 10px;
+      line-height: 1.35;
+    }
+
+    .hook-banner.record {
+      background: rgba(254, 252, 232, 0.88);
+      border-color: rgba(250, 204, 21, 0.9);
+      color: #a16207;
+    }
+
+    .go-meta-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      background: var(--glass-tile);
+      border: 1px solid rgba(255, 255, 255, 0.68);
+      border-radius: 12px;
+      padding: 7px 10px;
+      margin-bottom: 10px;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--ink-sub);
+    }
+
+    .go-build-list {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 4px;
+      margin-bottom: 12px;
+    }
+
+    .go-build-chip {
+      font-size: 11px;
+      font-weight: 800;
+      background: rgba(238, 242, 255, 0.8);
+      border: 1px solid rgba(199, 210, 254, 0.7);
+      color: #3730a3;
+      padding: 3px 8px;
+      border-radius: 999px;
+    }
+
+    .go-btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+      margin-top: 2px;
+    }
+  </style>
+</head>
+<body>
+  <div id="game-shell">
+    <canvas id="gameCanvas"></canvas>
+
+    <div id="hud">
+      <div class="hud-row">
+        <div class="hud-group">
+          <div class="pill sector-pill" id="sector-badge">1역</div>
+          <div class="pill hearts-pill" id="hearts-display">❤️❤️❤️</div>
+        </div>
+        <div class="hud-group">
+          <div class="pill combo-pill" id="combo-display">0x</div>
+          <div class="pill score-pill" id="score-display">0</div>
+          <button id="mute-btn" type="button" aria-label="소리 켜기/끄기">🔊</button>
+        </div>
+      </div>
+
+      <div class="fever-wrap">
+        <span class="fever-icon" id="fever-icon">⚡</span>
+        <div class="fever-track">
+          <div id="fever-fill"></div>
+        </div>
+        <div id="buffs-bar"></div>
+      </div>
+    </div>
+
+    <div id="title-overlay" class="overlay">
+      <div class="card">
+        <div class="title-top-row">
+          <div class="badge-mini" style="margin-bottom:0;">분노의 퇴근길</div>
+          <div class="title-top-right">
+            <div class="coin-pill" id="title-coin-display">🪙 0</div>
+            <button id="help-btn" type="button" class="help-btn" aria-label="게임 방법">?</button>
+          </div>
+        </div>
+        <img id="title-logo-img" class="title-logo-img" src="./assets/logo.png" alt="분노의 퇴근길" />
+        <h1 class="title-main" id="title-logo-text" style="margin-bottom:8px;">분노의 퇴근길</h1>
+
+        <div class="mode-switch">
+          <button type="button" class="mode-btn active" id="mode-normal-btn" data-mode="normal">🏃‍♂️ 무한</button>
+          <button type="button" class="mode-btn" id="mode-daily-btn" data-mode="daily">📅 데일리</button>
+        </div>
+        <div class="daily-banner" id="daily-banner"></div>
+
+        <div class="mini-legend">
+          <span class="mini-chip">🔴 탭</span>
+          <span class="mini-chip">🟢🩵🟣 스와이프</span>
+        </div>
+
+        <div class="gear-title">
+          <span>🎒 장비</span>
+          <span style="color:var(--toss-blue); font-size:11px;" id="equipped-skin-label">✊ 맨주먹</span>
+        </div>
+        <div class="gear-grid" id="gear-grid">
+          <button type="button" class="gear-btn selected" data-gear="briefcase">
+            <span class="gear-icon">💼</span>
+            <span class="gear-name" id="gear-name-briefcase">서류가방 Lv.1</span>
+            <span class="gear-desc" id="gear-desc-briefcase">크리 25%</span>
+          </button>
+          <button type="button" class="gear-btn" data-gear="shoes">
+            <span class="gear-icon">👟</span>
+            <span class="gear-name" id="gear-name-shoes">러닝화 Lv.1</span>
+            <span class="gear-desc" id="gear-desc-shoes">보호 0.41초</span>
+          </button>
+          <button type="button" class="gear-btn" data-gear="tumbler">
+            <span class="gear-icon">🥤</span>
+            <span class="gear-name" id="gear-name-tumbler">텀블러 Lv.1</span>
+            <span class="gear-desc" id="gear-desc-tumbler">피버 +32%</span>
+          </button>
+        </div>
+
+        <div class="title-actions">
+          <button id="start-btn" type="button" class="btn btn-primary">🏃‍♂️ 시작</button>
+          <button id="open-shop-btn" type="button" class="btn btn-shop">🛠️ 상점</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="howto-overlay" class="overlay">
+      <div class="card">
+        <div class="badge-mini">🚇 플레이 방법</div>
+        <h2 class="title-main" style="font-size:20px; margin-bottom:6px;">색과 모양 보고 바로 반응!</h2>
+        <div class="howto-sub">막차까지 앞을 막는 방해꾼을 뚫고 달리세요</div>
+
+        <div class="howto-list">
+          <div class="howto-row">
+            <div class="howto-icon red">👊</div>
+            <div class="howto-text">
+              <div class="howto-title">🔴 빨간 네모 → 화면 탭 연타</div>
+              <div class="howto-desc">다가올 때 두드려 격파! 코앞에서 끝내면 <strong>💥 코앞 ×2</strong> 보너스</div>
+            </div>
+          </div>
+          <div class="howto-row">
+            <div class="howto-icon swipe">👆</div>
+            <div class="howto-text">
+              <div class="howto-title">🟢원 · 🩵방패 · 🟣마름모 → 스와이프</div>
+              <div class="howto-desc">모양이 바뀌는 순간 <strong>아무 방향이나 쓱!</strong> 방패 깨고 돌진 회피</div>
+            </div>
+          </div>
+          <div class="howto-row">
+            <div class="howto-icon buff">☕</div>
+            <div class="howto-text">
+              <div class="howto-title">🟢 초록 버프는 꼭 챙기세요</div>
+              <div class="howto-desc">후반엔 적이 단단해져요! 원펀치·피버·쉴드를 스와이프로 획득</div>
+            </div>
+          </div>
+        </div>
+
+        <button id="close-howto-btn" type="button" class="btn btn-primary">확인 · 바로 해보기</button>
+      </div>
+    </div>
+
+    <div id="shop-overlay" class="overlay hidden">
+      <div class="card">
+        <div class="title-top-row">
+          <div class="badge-mini" style="margin-bottom:0;">퇴근 장비 & 무기 스킨</div>
+          <div class="coin-pill" id="shop-coin-display">🪙 0</div>
+        </div>
+
+        <div class="shop-section-title">
+          <span>🎒 출근 장비 강화</span>
+          <span style="color:#6b7684; font-size:10.5px;">최대 Lv.5</span>
+        </div>
+        <div class="shop-list" id="shop-gear-list"></div>
+
+        <div class="shop-section-title">
+          <span>🥊 1인칭 무기 스킨</span>
+          <span style="color:#6b7684; font-size:10.5px;">전용 타격 이펙트</span>
+        </div>
+        <div class="shop-list" id="shop-skin-list"></div>
+
+        <button id="close-shop-btn" type="button" class="btn btn-primary" style="padding:12px;">완료 · 돌아가기</button>
+      </div>
+    </div>
+
+    <div id="fork-overlay" class="overlay hidden">
+      <div class="fork-header">
+        <h2>🔀 환승 특전</h2>
+        <div id="fork-status">잠시 후...</div>
+      </div>
+      <div class="fork-gates locked" id="fork-gates"></div>
+      <div class="fork-deck-summary" id="fork-deck-summary"></div>
+    </div>
+
+    <div id="gameover-overlay" class="overlay hidden">
+      <div class="card">
+        <div class="title-top-row">
+          <div class="badge-mini" id="go-mode-badge" style="background:rgba(240,68,82,0.14); border-color:rgba(240,68,82,0.28); color:#f04452; margin-bottom:0;">게임 오버</div>
+          <div class="coin-pill" id="go-earned-coins">+0 🪙</div>
+        </div>
+        <h2 class="title-main" style="font-size:20px;">막차를 놓쳤습니다...</h2>
+        <div class="hook-banner" id="gameover-hook">다음 판엔 더 멀리 갈 수 있어요!</div>
+
+        <div class="score-grid" style="margin:8px 0 10px;">
+          <div class="stat-tile">
+            <div class="stat-label">점수</div>
+            <div class="stat-val" id="final-score">0</div>
+          </div>
+          <div class="stat-tile">
+            <div class="stat-label" id="best-label">최고 기록</div>
+            <div class="stat-val" id="best-score">0</div>
+          </div>
+          <div class="stat-tile">
+            <div class="stat-label">도달 역</div>
+            <div class="stat-val" id="final-dist">1역 · 0m</div>
+          </div>
+        </div>
+
+        <div class="go-meta-row">
+          <span id="go-combo-stat">최대 0콤보</span>
+          <span id="go-just-stat">⚡ 저스트 0회</span>
+          <span id="go-boss-stat">🚨 보스 0격파</span>
+        </div>
+
+        <div class="go-build-list" id="go-build-list"></div>
+
+        <button id="revive-btn" type="button" class="btn btn-ad">📺 광고 보고 이어하기 (3초 무적)</button>
+        <button id="restart-btn" type="button" class="btn btn-secondary">🔄 0초 재시작</button>
+        <div class="go-btn-row">
+          <button id="share-btn" type="button" class="btn btn-ghost">📋 기록 복사</button>
+          <button id="gear-change-btn" type="button" class="btn btn-ghost">🛠️ 상점/장비</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="ad-overlay" class="overlay hidden">
+      <div class="card" style="max-width:300px;">
+        <div class="ad-ring">
+          <div class="ad-spinner"></div>
+          <span id="ad-countdown">2.0</span>
+        </div>
+        <h3 style="font-size:17px; font-weight:900; margin-bottom:6px;">광고 시청 중...</h3>
+        <p style="font-size:12.5px; color:#6b7684;">❤️×3 + 3초 무적</p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      function safeGetStorage(key, fallback) {
+        try {
+          const val = window.localStorage.getItem(key);
+          return val !== null ? val : fallback;
+        } catch (e) {
+          return fallback;
+        }
+      }
+
+      function safeSetStorage(key, val) {
+        try {
+          window.localStorage.setItem(key, String(val));
+        } catch (e) {}
+      }
+
+      function safeVibrate(pattern) {
+        try {
+          if (navigator && typeof navigator.vibrate === 'function') {
+            navigator.vibrate(pattern);
+          }
+        } catch (e) {}
+      }
+
+      class SoundEngine {
+        constructor() {
+          this.ctx = null;
+          this.muted = false;
+        }
+
+        init() {
+          try {
+            if (!this.ctx) {
+              const AudioCtx = window.AudioContext || window.webkitAudioContext;
+              if (AudioCtx) this.ctx = new AudioCtx();
+            }
+            if (this.ctx && this.ctx.state === 'suspended') {
+              this.ctx.resume().catch(() => {});
+            }
+          } catch (e) {}
+        }
+
+        toggleMute() {
+          this.muted = !this.muted;
+          return this.muted;
+        }
+
+        playPunch(streak = 1, isCrit = false) {
+          if (this.muted || !this.ctx) return;
+          try {
+            const now = this.ctx.currentTime;
+            const pitch = 1 + Math.min(streak, 10) * 0.05;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = isCrit ? 'sawtooth' : 'triangle';
+            osc.frequency.setValueAtTime((isCrit ? 260 : 175) * pitch, now);
+            osc.frequency.exponentialRampToValueAtTime(38, now + 0.09);
+            gain.gain.setValueAtTime(isCrit ? 0.38 : 0.3, now);
+            gain.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.11);
+          } catch (e) {}
+        }
+
+        playWhooshKO(isPerson = true, isBoss = false) {
+          if (this.muted || !this.ctx) return;
+          try {
+            const now = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = isPerson ? 'sine' : (isBoss ? 'sawtooth' : 'triangle');
+            if (isPerson) {
+              osc.frequency.setValueAtTime(220, now);
+              osc.frequency.exponentialRampToValueAtTime(980, now + 0.18);
+            } else {
+              osc.frequency.setValueAtTime(isBoss ? 220 : 160, now);
+              osc.frequency.exponentialRampToValueAtTime(28, now + (isBoss ? 0.32 : 0.2));
+            }
+            gain.gain.setValueAtTime(isBoss ? 0.4 : 0.32, now);
+            gain.gain.exponentialRampToValueAtTime(0.008, now + (isBoss ? 0.33 : 0.21));
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + (isBoss ? 0.34 : 0.22));
+          } catch (e) {}
+        }
+
+        playAirSwipe() {
+          if (this.muted || !this.ctx) return;
+          try {
+            const now = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(420, now);
+            osc.frequency.exponentialRampToValueAtTime(180, now + 0.08);
+            gain.gain.setValueAtTime(0.09, now);
+            gain.gain.exponentialRampToValueAtTime(0.002, now + 0.09);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.1);
+          } catch (e) {}
+        }
+
+        playDomino() {
+          if (this.muted || !this.ctx) return;
+          try {
+            const now = this.ctx.currentTime;
+            [330, 495, 740, 1046].forEach((freq, i) => {
+              const osc = this.ctx.createOscillator();
+              const gain = this.ctx.createGain();
+              osc.type = 'triangle';
+              osc.frequency.setValueAtTime(freq, now + i * 0.03);
+              gain.gain.setValueAtTime(0.18, now + i * 0.03);
+              gain.gain.exponentialRampToValueAtTime(0.005, now + i * 0.03 + 0.14);
+              osc.connect(gain);
+              gain.connect(this.ctx.destination);
+              osc.start(now + i * 0.03);
+              osc.stop(now + i * 0.03 + 0.15);
+            });
+          } catch (e) {}
+        }
+
+        playBuffChime() {
+          if (this.muted || !this.ctx) return;
+          try {
+            const now = this.ctx.currentTime;
+            [587.33, 880, 1174.66, 1567.98].forEach((freq, i) => {
+              const osc = this.ctx.createOscillator();
+              const gain = this.ctx.createGain();
+              osc.type = 'sine';
+              osc.frequency.setValueAtTime(freq, now + i * 0.04);
+              gain.gain.setValueAtTime(0.18, now + i * 0.04);
+              gain.gain.exponentialRampToValueAtTime(0.002, now + i * 0.04 + 0.17);
+              osc.connect(gain);
+              gain.connect(this.ctx.destination);
+              osc.start(now + i * 0.04);
+              osc.stop(now + i * 0.04 + 0.18);
+            });
+          } catch (e) {}
+        }
+
+        playGlassClink() {
+          if (this.muted || !this.ctx) return;
+          try {
+            const now = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(920, now);
+            osc.frequency.exponentialRampToValueAtTime(420, now + 0.08);
+            gain.gain.setValueAtTime(0.16, now);
+            gain.gain.exponentialRampToValueAtTime(0.004, now + 0.09);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.1);
+          } catch (e) {}
+        }
+
+        playDullShatter() {
+          if (this.muted || !this.ctx) return;
+          try {
+            const now = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(260, now);
+            osc.frequency.exponentialRampToValueAtTime(85, now + 0.11);
+            gain.gain.setValueAtTime(0.18, now);
+            gain.gain.exponentialRampToValueAtTime(0.005, now + 0.12);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.13);
+          } catch (e) {}
+        }
+
+        playWarningBuzz() {
+          if (this.muted || !this.ctx) return;
+          try {
+            const now = this.ctx.currentTime;
+            [480, 310].forEach((freq, i) => {
+              const osc = this.ctx.createOscillator();
+              const gain = this.ctx.createGain();
+              osc.type = 'sawtooth';
+              osc.frequency.setValueAtTime(freq, now + i * 0.085);
+              gain.gain.setValueAtTime(0.2, now + i * 0.085);
+              gain.gain.exponentialRampToValueAtTime(0.008, now + i * 0.085 + 0.11);
+              osc.connect(gain);
+              gain.connect(this.ctx.destination);
+              osc.start(now + i * 0.085);
+              osc.stop(now + i * 0.085 + 0.12);
+            });
+          } catch (e) {}
+        }
+
+        playPassChime() {
+          if (this.muted || !this.ctx) return;
+          try {
+            const now = this.ctx.currentTime;
+            [659.25, 987.77].forEach((freq, i) => {
+              const osc = this.ctx.createOscillator();
+              const gain = this.ctx.createGain();
+              osc.type = 'sine';
+              osc.frequency.setValueAtTime(freq, now + i * 0.045);
+              gain.gain.setValueAtTime(0.14, now + i * 0.045);
+              gain.gain.exponentialRampToValueAtTime(0.002, now + i * 0.045 + 0.15);
+              osc.connect(gain);
+              gain.connect(this.ctx.destination);
+              osc.start(now + i * 0.045);
+              osc.stop(now + i * 0.045 + 0.16);
+            });
+          } catch (e) {}
+        }
+
+        playFever() {
+          if (this.muted || !this.ctx) return;
+          try {
+            const now = this.ctx.currentTime;
+            [440, 554.37, 659.25, 880, 1108.73].forEach((freq, i) => {
+              const osc = this.ctx.createOscillator();
+              const gain = this.ctx.createGain();
+              osc.type = 'triangle';
+              osc.frequency.setValueAtTime(freq, now + i * 0.045);
+              gain.gain.setValueAtTime(0.16, now + i * 0.045);
+              gain.gain.exponentialRampToValueAtTime(0.002, now + i * 0.045 + 0.25);
+              osc.connect(gain);
+              gain.connect(this.ctx.destination);
+              osc.start(now + i * 0.045);
+              osc.stop(now + i * 0.045 + 0.26);
+            });
+          } catch (e) {}
+        }
+
+        playJustCounter() {
+          if (this.muted || !this.ctx) return;
+          try {
+            const now = this.ctx.currentTime;
+            [523.25, 783.99, 1046.5].forEach((freq, i) => {
+              const osc = this.ctx.createOscillator();
+              const gain = this.ctx.createGain();
+              osc.type = i === 0 ? 'sawtooth' : 'triangle';
+              osc.frequency.setValueAtTime(freq, now + i * 0.025);
+              osc.frequency.exponentialRampToValueAtTime(freq * 1.15, now + i * 0.025 + 0.14);
+              gain.gain.setValueAtTime(0.24, now + i * 0.025);
+              gain.gain.exponentialRampToValueAtTime(0.004, now + i * 0.025 + 0.16);
+              osc.connect(gain);
+              gain.connect(this.ctx.destination);
+              osc.start(now + i * 0.025);
+              osc.stop(now + i * 0.025 + 0.17);
+            });
+          } catch (e) {}
+        }
+
+        playGuardClang() {
+          if (this.muted || !this.ctx) return;
+          try {
+            const now = this.ctx.currentTime;
+            [820, 1240].forEach((freq) => {
+              const osc = this.ctx.createOscillator();
+              const gain = this.ctx.createGain();
+              osc.type = 'square';
+              osc.frequency.setValueAtTime(freq, now);
+              osc.frequency.exponentialRampToValueAtTime(freq * 0.55, now + 0.09);
+              gain.gain.setValueAtTime(0.14, now);
+              gain.gain.exponentialRampToValueAtTime(0.004, now + 0.1);
+              osc.connect(gain);
+              gain.connect(this.ctx.destination);
+              osc.start(now);
+              osc.stop(now + 0.11);
+            });
+          } catch (e) {}
+        }
+
+        playGuardBreak() {
+          if (this.muted || !this.ctx) return;
+          try {
+            const now = this.ctx.currentTime;
+            [620, 390, 980].forEach((freq, i) => {
+              const osc = this.ctx.createOscillator();
+              const gain = this.ctx.createGain();
+              osc.type = 'sawtooth';
+              osc.frequency.setValueAtTime(freq, now + i * 0.03);
+              osc.frequency.exponentialRampToValueAtTime(freq * 0.45, now + i * 0.03 + 0.12);
+              gain.gain.setValueAtTime(0.22, now + i * 0.03);
+              gain.gain.exponentialRampToValueAtTime(0.004, now + i * 0.03 + 0.14);
+              osc.connect(gain);
+              gain.connect(this.ctx.destination);
+              osc.start(now + i * 0.03);
+              osc.stop(now + i * 0.03 + 0.15);
+            });
+          } catch (e) {}
+        }
+
+        playDodgeWhoosh(isJust = false) {
+          if (this.muted || !this.ctx) return;
+          try {
+            const now = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(isJust ? 680 : 380, now);
+            osc.frequency.exponentialRampToValueAtTime(isJust ? 1320 : 140, now + 0.16);
+            gain.gain.setValueAtTime(isJust ? 0.24 : 0.18, now);
+            gain.gain.exponentialRampToValueAtTime(0.003, now + 0.17);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.18);
+          } catch (e) {}
+        }
+
+        playUppercutFinish() {
+          if (this.muted || !this.ctx) return;
+          try {
+            const now = this.ctx.currentTime;
+            [220, 440, 660, 880, 1320].forEach((freq, i) => {
+              const osc = this.ctx.createOscillator();
+              const gain = this.ctx.createGain();
+              osc.type = i < 2 ? 'sawtooth' : 'triangle';
+              osc.frequency.setValueAtTime(freq, now + i * 0.04);
+              osc.frequency.exponentialRampToValueAtTime(freq * 1.4, now + i * 0.04 + 0.24);
+              gain.gain.setValueAtTime(0.25, now + i * 0.04);
+              gain.gain.exponentialRampToValueAtTime(0.003, now + i * 0.04 + 0.26);
+              osc.connect(gain);
+              gain.connect(this.ctx.destination);
+              osc.start(now + i * 0.04);
+              osc.stop(now + i * 0.04 + 0.27);
+            });
+          } catch (e) {}
+        }
+
+        playOneTwo(combo = 1) {
+          if (this.muted || !this.ctx) return;
+          try {
+            const now = this.ctx.currentTime;
+            const base = 300 + Math.min(combo, 20) * 18;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(base, now);
+            osc.frequency.exponentialRampToValueAtTime(base * 1.5, now + 0.08);
+            gain.gain.setValueAtTime(0.26, now);
+            gain.gain.exponentialRampToValueAtTime(0.004, now + 0.09);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.1);
+          } catch (e) {}
+        }
+
+        playCoin() {
+          if (this.muted || !this.ctx) return;
+          try {
+            const now = this.ctx.currentTime;
+            [987.77, 1318.51].forEach((freq, i) => {
+              const osc = this.ctx.createOscillator();
+              const gain = this.ctx.createGain();
+              osc.type = 'sine';
+              osc.frequency.setValueAtTime(freq, now + i * 0.055);
+              gain.gain.setValueAtTime(0.16, now + i * 0.055);
+              gain.gain.exponentialRampToValueAtTime(0.003, now + i * 0.055 + 0.14);
+              osc.connect(gain);
+              gain.connect(this.ctx.destination);
+              osc.start(now + i * 0.055);
+              osc.stop(now + i * 0.055 + 0.15);
+            });
+          } catch (e) {}
+        }
+      }
+
+      const sound = new SoundEngine();
+
+      const ASSETS = {};
+      const ASSET_KEYS = [
+        'hand_idle', 'hand_windup', 'hand_punch_1', 'hand_punch_2', 'hand_punch',
+        'hand_hook', 'hand_uppercut', 'hand_swipe', 'hand_punch_sheet',
+        'skin_keyboard', 'skin_tumbler', 'skin_corpcard', 'skin_gauntlet',
+        'mob_crowd', 'mob_crowd_hit', 'mob_phone', 'mob_phone_hit', 'mob_bag', 'mob_bag_hit',
+        'mob_splitter', 'mob_splitter_hit', 'mob_barrier', 'mob_barrier_hit',
+        'mob_luggage', 'mob_luggage_hit', 'mob_heavy_crowd', 'mob_heavy_crowd_hit',
+        'mob_heavy_luggage', 'mob_heavy_luggage_hit', 'mob_guard_umbrella', 'mob_guard_umbrella_hit',
+        'mob_guard_security', 'mob_guard_security_hit', 'mob_dash_kickboard', 'mob_dash_luggage',
+        'mob_rush_m', 'mob_rush_f',
+        'item_coffee', 'item_shield', 'item_energy',
+        'boss_1', 'boss_1_hit', 'boss_2', 'boss_2_hit', 'boss_3', 'boss_3_hit',
+        'boss_4', 'boss_4_hit', 'boss_5', 'boss_5_hit',
+        'fx_hit'
+      ];
+
+      ASSET_KEYS.forEach((key) => {
+        const img = new Image();
+        img.onload = () => { ASSETS[key] = img; };
+        img.onerror = () => {};
+        img.src = `./assets/${key}.png`;
+      });
+
+      function getAsset(key) {
+        const img = ASSETS[key];
+        return img && img.complete && img.naturalWidth > 0 ? img : null;
+      }
+
+      const titleLogoImgEl = document.getElementById('title-logo-img');
+      const titleLogoTextEl = document.getElementById('title-logo-text');
+      if (titleLogoImgEl) {
+        titleLogoImgEl.addEventListener('load', () => {
+          titleLogoImgEl.style.display = 'block';
+          if (titleLogoTextEl) titleLogoTextEl.style.display = 'none';
+        });
+        titleLogoImgEl.addEventListener('error', () => {
+          titleLogoImgEl.style.display = 'none';
+          if (titleLogoTextEl) titleLogoTextEl.style.display = 'block';
+        });
+      }
+
+      const SVG_HEART_FULL = '<svg class="hud-svg-heart" viewBox="0 0 24 24" fill="#f04452"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>';
+      const SVG_HEART_EMPTY = '<svg class="hud-svg-heart empty" viewBox="0 0 24 24" fill="#ffffff"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>';
+      const SVG_SOUND_ON = '<svg class="hud-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>';
+      const SVG_SOUND_OFF = '<svg class="hud-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>';
+      const SVG_BOLT = '<svg class="hud-svg-icon" viewBox="0 0 24 24" fill="#fbbf24"><path d="M13 2L3 14h7l-1 8 10-12h-7l1-8z"/></svg>';
+      const SVG_FLAME = '<svg class="hud-svg-icon" viewBox="0 0 24 24" fill="#f97316"><path d="M12 2c.5 3.5-2 5.5-2 8.5 0 1.7 1.2 3 2.8 3 1.9 0 3.2-1.6 3.2-3.8 0-.8-.2-1.6-.5-2.3 2.2 1.6 3.5 4.2 3.5 7.1 0 4.1-3.1 7.5-7 7.5s-7-3.4-7-7.5c0-4.4 2.8-8.2 7-12.5z"/></svg>';
+
+      const HIT_ZONE_Z = 0.44;
+      const SWIPE_ZONE_Z = 0.28;
+      const JUST_ZONE_MIN = 0.74;
+      const JUST_ZONE_MAX = 0.98;
+      const BOSS_EVERY_N_CLEARS = 14;
+      const SWIPE_THRESHOLD_PX = 18;
+
+      const RED_PEOPLE = [
+        { icon: '🧍‍♂️🧍‍♀️', assetKey: 'mob_crowd', minHp: 3, maxHp: 4, debris: '#fca5a5', isPerson: true },
+        { icon: '📱🚶', assetKey: 'mob_phone', minHp: 3, maxHp: 4, debris: '#fdba74', isPerson: true },
+        { icon: '🎒🚶‍♂️', assetKey: 'mob_bag', minHp: 3, maxHp: 4, debris: '#fda4af', isPerson: true }
+      ];
+
+      const RED_OBSTACLES = [
+        { icon: '🚧', assetKey: 'mob_barrier', minHp: 3, maxHp: 4, debris: '#fca5a5', isPerson: false },
+        { icon: '🧳', assetKey: 'mob_luggage', minHp: 3, maxHp: 4, debris: '#cbd5e1', isPerson: false }
+      ];
+
+      const HEAVY_WALLS = [
+        { icon: '🧍‍♂️🧍‍♀️🧍‍♂️', assetKey: 'mob_heavy_crowd', debris: '#fb7185', isPerson: true },
+        { icon: '🧳🚧🧳', assetKey: 'mob_heavy_luggage', debris: '#cbd5e1', isPerson: false }
+      ];
+
+      const GUARD_ENEMIES = [
+        { icon: '☂️🚶', assetKey: 'mob_guard_umbrella', minHp: 3, maxHp: 4, debris: '#7dd3fc', isPerson: true },
+        { icon: '🛡️👮', assetKey: 'mob_guard_security', minHp: 4, maxHp: 5, debris: '#38bdf8', isPerson: true }
+      ];
+
+      const DASH_HAZARDS = [
+        { icon: '🛴💨', assetKey: 'mob_dash_kickboard', debris: '#d8b4fe' },
+        { icon: '🧳💨', assetKey: 'mob_dash_luggage', debris: '#c084fc' }
+      ];
+
+      const MINI_BOSSES = [
+        { icon: '👔📋', assetKey: 'boss_1', name: '부장님 결재 폭탄', minHp: 14, maxHp: 14, debris: '#93c5fd', isPerson: true },
+        { icon: '👥🚇👥', assetKey: 'boss_2', name: '신도림 지옥철 인파벽', minHp: 24, maxHp: 24, debris: '#6ee7b7', isPerson: true },
+        { icon: '👷⚡', assetKey: 'boss_3', name: '급행 선로 차단기', minHp: 32, maxHp: 32, debris: '#fca5a5', isPerson: false },
+        { icon: '☂️🌪️', assetKey: 'boss_4', name: '폭우 우산 돌풍 부대', minHp: 40, maxHp: 40, debris: '#38bdf8', isPerson: true },
+        { icon: '🚪🚆', assetKey: 'boss_5', name: '닫히는 막차 스크린도어', minHp: 48, maxHp: 48, debris: '#fca5a5', isPerson: false }
+      ];
+
+      const STATIONS = [
+        {
+          name: '사무실 복도',
+          nextName: '신도림 환승',
+          lineTag: '1역',
+          lineColor: 'rgba(49, 130, 246, 0.72)',
+          stripeColor: '#3182f6',
+          ceilTop: '#0b1628', ceilBot: '#1d3557',
+          floorTop: '#1e293b', floorBot: '#334155',
+          wall: '#152238',
+          light: 'rgba(224, 242, 254, 0.92)', lightGlow: '#38bdf8',
+          subtitle: '',
+          rain: false, safetyLine: false
+        },
+        {
+          name: '신도림 환승',
+          nextName: '급행 터널',
+          lineTag: '2역',
+          lineColor: 'rgba(16, 185, 129, 0.72)',
+          stripeColor: '#10b981',
+          ceilTop: '#051c16', ceilBot: '#113d30',
+          floorTop: '#162b25', floorBot: '#27423a',
+          wall: '#0d261f',
+          light: 'rgba(209, 250, 229, 0.92)', lightGlow: '#34d399',
+          subtitle: '',
+          rain: false, safetyLine: false
+        },
+        {
+          name: '급행 터널',
+          nextName: '폭우 출구',
+          lineTag: '3역',
+          lineColor: 'rgba(245, 158, 11, 0.72)',
+          stripeColor: '#f59e0b',
+          ceilTop: '#1c1205', ceilBot: '#362209',
+          floorTop: '#1c1917', floorBot: '#292524',
+          wall: '#1f1508',
+          light: 'rgba(254, 243, 199, 0.92)', lightGlow: '#f59e0b',
+          subtitle: '',
+          rain: false, safetyLine: false
+        },
+        {
+          name: '폭우 출구',
+          nextName: '막차 플랫폼',
+          lineTag: '4역',
+          lineColor: 'rgba(14, 165, 233, 0.72)',
+          stripeColor: '#0ea5e9',
+          ceilTop: '#061526', ceilBot: '#112c4a',
+          floorTop: '#14263b', floorBot: '#223e5c',
+          wall: '#0b1e36',
+          light: 'rgba(186, 230, 253, 0.92)', lightGlow: '#0ea5e9',
+          subtitle: '',
+          rain: true, safetyLine: false
+        },
+        {
+          name: '막차 플랫폼',
+          nextName: '심야 2호선',
+          lineTag: '5역',
+          lineColor: 'rgba(239, 68, 68, 0.72)',
+          stripeColor: '#ef4444',
+          ceilTop: '#24080d', ceilBot: '#45121b',
+          floorTop: '#29171b', floorBot: '#422229',
+          wall: '#260b10',
+          light: 'rgba(254, 226, 226, 0.92)', lightGlow: '#f87171',
+          subtitle: '',
+          rain: false, safetyLine: true
+        }
+      ];
+
+      const WEAPON_SKINS = [
+        { id: 'fist', emoji: '✊', name: '맨주먹 (기본)', desc: '클래식 와이셔츠 직장인 주먹', cost: 0, fill: '#fde68a', stroke: '#d97706', particle: '#fde68a' },
+        { id: 'keyboard', emoji: '⌨️', name: '기계식 키보드', desc: '청축 키캡이 흩날리는 샷건 타격!', cost: 250, fill: '#334155', stroke: '#38bdf8', particle: '#38bdf8' },
+        { id: 'tumbler', emoji: '🥤', name: '스텐 텀블러', desc: '얼음·카페인 스플래시 강타!', cost: 500, fill: '#cbd5e1', stroke: '#0ea5e9', particle: '#7dd3fc' },
+        { id: 'corpcard', emoji: '💳', name: '황금 법인카드', desc: '금빛 스파크와 별빛 금융치료!', cost: 900, fill: '#facc15', stroke: '#b45309', particle: '#fde047' },
+        { id: 'gauntlet', emoji: '⚡', name: '네온 퇴근 건틀릿', desc: '사이버 네온 전기 스파크 잔상!', cost: 1500, fill: '#7c3aed', stroke: '#e879f9', particle: '#f472b6' }
+      ];
+
+      const GEAR_UPGRADE_COSTS = [0, 100, 200, 350, 550];
+      const GEAR_DEFS = [
+        { id: 'briefcase', emoji: '💼', name: '무쇠 서류가방', descFn: (lv) => `크리 ${20 + lv * 5}% 2배 · 볼링핀 ${55 + lv * 7}%` },
+        { id: 'shoes', emoji: '👟', name: '민첩 러닝화', descFn: (lv) => `관성 보호 ${((350 + lv * 60) / 1000).toFixed(2)}초 · 저스트존↑` },
+        { id: 'tumbler', emoji: '🥤', name: '고카페인 텀블러', descFn: (lv) => `피버 충전 +${20 + lv * 12}%` }
+      ];
+
+      function getTodayKey() {
+        const d = new Date();
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${y}-${m}-${day}`;
+      }
+
+      function createSeededPRNG(seedStr) {
+        let h = 2166136261 >>> 0;
+        for (let i = 0; i < seedStr.length; i++) {
+          h ^= seedStr.charCodeAt(i);
+          h = Math.imul(h, 16777619);
+        }
+        return function () {
+          h += 0x6D2B79F5;
+          let t = Math.imul(h ^ (h >>> 15), 1 | h);
+          t ^= t + Math.imul(t ^ (t >>> 7), 61 | t);
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      function loadMeta() {
+        const fallback = {
+          coins: 0,
+          gearLevels: { briefcase: 1, shoes: 1, tumbler: 1 },
+          unlockedSkins: ['fist'],
+          equippedSkin: 'fist',
+          dailyDate: getTodayKey(),
+          dailyBest: 0
+        };
+        try {
+          const raw = safeGetStorage('angry_commute_meta_v2', '');
+          if (!raw) return fallback;
+          const parsed = JSON.parse(raw);
+          const merged = {
+            coins: Number(parsed.coins) || 0,
+            gearLevels: {
+              briefcase: Math.min(5, Math.max(1, Number(parsed.gearLevels?.briefcase) || 1)),
+              shoes: Math.min(5, Math.max(1, Number(parsed.gearLevels?.shoes) || 1)),
+              tumbler: Math.min(5, Math.max(1, Number(parsed.gearLevels?.tumbler) || 1))
+            },
+            unlockedSkins: Array.isArray(parsed.unlockedSkins) ? parsed.unlockedSkins : ['fist'],
+            equippedSkin: parsed.equippedSkin || 'fist',
+            dailyDate: parsed.dailyDate || getTodayKey(),
+            dailyBest: Number(parsed.dailyBest) || 0
+          };
+          if (!merged.unlockedSkins.includes('fist')) merged.unlockedSkins.push('fist');
+          if (!merged.unlockedSkins.includes(merged.equippedSkin)) merged.equippedSkin = 'fist';
+          if (merged.dailyDate !== getTodayKey()) {
+            merged.dailyDate = getTodayKey();
+            merged.dailyBest = 0;
+          }
+          return merged;
+        } catch (e) {
+          return fallback;
+        }
+      }
+
+      const META = loadMeta();
+      let gameMode = 'normal';
+
+      function saveMeta() {
+        safeSetStorage('angry_commute_meta_v2', JSON.stringify(META));
+      }
+
+      function getEquippedSkin() {
+        return WEAPON_SKINS.find((s) => s.id === META.equippedSkin) || WEAPON_SKINS[0];
+      }
+
+      function getGearLevel(id) {
+        return META.gearLevels[id] || 1;
+      }
+
+      const ROGUELIKE_CARDS = [
+        { id: 'bowling_chain', emoji: '🎳', name: '연쇄 볼링핀', tag: '도미노', theme: 'card-domino', desc: '도미노 간격 5→3콤보 단축 · 연쇄 타격 +1명' },
+        { id: 'shockwave_punch', emoji: '💥', name: '충격파 펀치', tag: '도미노', theme: 'card-domino', desc: '크리·저스트 KO 시 뒤 타겟에 광역 피해 +2' },
+        { id: 'just_master', emoji: '⚡', name: '절대 반사신경', tag: '카운터', theme: 'card-counter', desc: '저스트 존 범위 대폭 확대 · 저스트 피해 +2' },
+        { id: 'dodge_counter', emoji: '🌀', name: '회피 카운터', tag: '카운터', theme: 'card-counter', desc: '회피·가드 파괴 시 1.5초 원펀치 + 피버 +25%' },
+        { id: 'overtime_rage', emoji: '🔥', name: '야근의 분노', tag: '광전사', theme: 'card-berserk', desc: '기본 펀치 피해 +1 · 크리티컬 확률 +15%' },
+        { id: 'last_stand', emoji: '🩸', name: '배수의 진', tag: '광전사', theme: 'card-berserk', desc: '하트 1개일 때 점수 2.5배 & 피해 +2 (쉴드 +1)' },
+        { id: 'triple_shot', emoji: '☕', name: '트리플 샷', tag: '카페인', theme: 'card-caffeine', desc: '초록 버프 등장률 +12% · 원펀치 지속 +2.5초' },
+        { id: 'overcharge_fever', emoji: '🔋', name: '과충전 피버', tag: '카페인', theme: 'card-caffeine', desc: '피버 지속 +2.5초 · 피버 점수 배율 +1x' },
+        { id: 'pantry_heal', emoji: '🛡️', name: '탕비실 풀충전', tag: '안정', theme: 'card-safe', desc: '즉시 하트 +1 회복 · 우산 쉴드 +2 획득' },
+        { id: 'express_line', emoji: '🚆', name: '급행 열차 탑승', tag: '특수노선', theme: 'card-route', desc: '다음 구간 고속 질주 · 영구 점수 배율 +0.6x' },
+        { id: 'midnight_rush', emoji: '🕶️', name: '심야 할증 질주', tag: '특수노선', theme: 'card-route', desc: '모든 일반 적 HP -1 (최소 1) · 점수 배율 +0.5x' },
+        { id: 'one_two_rhythm', emoji: '🥊', name: '쌍권총 원투', tag: '리듬', theme: 'card-counter', desc: '10콤보마다 피버 +20% · 콤보 점수 보너스 2배' }
+      ];
+
+      const forkDeckSummaryEl = document.getElementById('fork-deck-summary');
+
+      const shell = document.getElementById('game-shell');
+      const canvas = document.getElementById('gameCanvas');
+      const ctx = canvas.getContext('2d');
+
+      const sectorBadgeEl = document.getElementById('sector-badge');
+      const heartsEl = document.getElementById('hearts-display');
+      const comboEl = document.getElementById('combo-display');
+      const scoreEl = document.getElementById('score-display');
+      const feverFillEl = document.getElementById('fever-fill');
+      const feverIconEl = document.getElementById('fever-icon');
+      const buffsBarEl = document.getElementById('buffs-bar');
+
+      const titleOverlay = document.getElementById('title-overlay');
+      const howtoOverlay = document.getElementById('howto-overlay');
+      const closeHowtoBtn = document.getElementById('close-howto-btn');
+      const helpBtn = document.getElementById('help-btn');
+      const forkOverlay = document.getElementById('fork-overlay');
+      const forkGatesEl = document.getElementById('fork-gates');
+      const forkStatusEl = document.getElementById('fork-status');
+
+      const gameoverOverlay = document.getElementById('gameover-overlay');
+      const adOverlay = document.getElementById('ad-overlay');
+      const adCountdownEl = document.getElementById('ad-countdown');
+      const finalScoreEl = document.getElementById('final-score');
+      const bestScoreEl = document.getElementById('best-score');
+      const finalDistEl = document.getElementById('final-dist');
+
+      const gearBtns = Array.from(document.querySelectorAll('.gear-btn'));
+      const startBtn = document.getElementById('start-btn');
+      const openShopBtn = document.getElementById('open-shop-btn');
+      const closeShopBtn = document.getElementById('close-shop-btn');
+      const shopOverlay = document.getElementById('shop-overlay');
+      const shopCoinEl = document.getElementById('shop-coin-display');
+      const titleCoinEl = document.getElementById('title-coin-display');
+      const shopGearListEl = document.getElementById('shop-gear-list');
+      const shopSkinListEl = document.getElementById('shop-skin-list');
+      const equippedSkinLabelEl = document.getElementById('equipped-skin-label');
+      const modeNormalBtn = document.getElementById('mode-normal-btn');
+      const modeDailyBtn = document.getElementById('mode-daily-btn');
+      const dailyBannerEl = document.getElementById('daily-banner');
+      const goModeBadgeEl = document.getElementById('go-mode-badge');
+      const goEarnedCoinsEl = document.getElementById('go-earned-coins');
+      const gameoverHookEl = document.getElementById('gameover-hook');
+      const bestLabelEl = document.getElementById('best-label');
+      const goComboStatEl = document.getElementById('go-combo-stat');
+      const goJustStatEl = document.getElementById('go-just-stat');
+      const goBossStatEl = document.getElementById('go-boss-stat');
+      const goBuildListEl = document.getElementById('go-build-list');
+      const shareBtn = document.getElementById('share-btn');
+      const restartBtn = document.getElementById('restart-btn');
+      const reviveBtn = document.getElementById('revive-btn');
+      const gearChangeBtn = document.getElementById('gear-change-btn');
+      const muteBtn = document.getElementById('mute-btn');
+
+      let W = 400;
+      let H = 720;
+      let vpX = 200;
+      let vpY = 240;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      function resizeCanvas() {
+        const rect = shell.getBoundingClientRect();
+        W = Math.max(200, rect.width);
+        H = Math.max(300, rect.height);
+        vpX = W * 0.5;
+        vpY = H * 0.34;
+        canvas.width = Math.floor(W * dpr);
+        canvas.height = Math.floor(H * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      window.addEventListener('resize', resizeCanvas);
+      resizeCanvas();
+
+      let gameState = 'TITLE';
+      let lastTime = performance.now();
+      let rafId = null;
+      let inputLockUntil = 0;
+      let inertiaGraceUntil = 0;
+      let adIntervalId = null;
+
+      let selectedGear = safeGetStorage('angry_commute_gear', 'briefcase');
+      if (!['briefcase', 'shoes', 'tumbler'].includes(selectedGear)) {
+        selectedGear = 'briefcase';
+      }
+
+      function syncGearUI() {
+        gearBtns.forEach((btn) => {
+          btn.classList.toggle('selected', btn.dataset.gear === selectedGear);
+        });
+        titleCoinEl.textContent = `🪙 ${META.coins.toLocaleString()}`;
+        shopCoinEl.textContent = `🪙 ${META.coins.toLocaleString()}`;
+        const skin = getEquippedSkin();
+        equippedSkinLabelEl.textContent = `${skin.emoji} ${skin.name.split(' ')[0]} 장착`;
+
+        const bLv = getGearLevel('briefcase');
+        const sLv = getGearLevel('shoes');
+        const tLv = getGearLevel('tumbler');
+        document.getElementById('gear-name-briefcase').textContent = `서류가방 Lv.${bLv}`;
+        document.getElementById('gear-desc-briefcase').textContent = `크리 ${20 + bLv * 5}%`;
+        document.getElementById('gear-name-shoes').textContent = `러닝화 Lv.${sLv}`;
+        document.getElementById('gear-desc-shoes').textContent = `보호 ${((350 + sLv * 60) / 1000).toFixed(2)}초`;
+        document.getElementById('gear-name-tumbler').textContent = `텀블러 Lv.${tLv}`;
+        document.getElementById('gear-desc-tumbler').textContent = `피버 +${20 + tLv * 12}%`;
+
+        modeNormalBtn.classList.toggle('active', gameMode === 'normal');
+        modeDailyBtn.classList.toggle('active', gameMode === 'daily');
+        if (gameMode === 'daily') {
+          dailyBannerEl.classList.add('show');
+          dailyBannerEl.innerHTML = `📅 ${getTodayKey()} · 최고 <b>${META.dailyBest.toLocaleString()}</b>`;
+          startBtn.textContent = '📅 데일리 시작';
+        } else {
+          dailyBannerEl.classList.remove('show');
+          startBtn.textContent = '🏃‍♂️ 시작';
+        }
+      }
+
+      function renderShop() {
+        shopCoinEl.textContent = `🪙 ${META.coins.toLocaleString()}`;
+        shopGearListEl.innerHTML = GEAR_DEFS.map((g) => {
+          const lv = getGearLevel(g.id);
+          const isMax = lv >= 5;
+          const cost = isMax ? 0 : GEAR_UPGRADE_COSTS[lv];
+          const canAfford = META.coins >= cost;
+          return `
+            <div class="shop-row ${selectedGear === g.id ? 'equipped' : ''}">
+              <div class="shop-emoji">${g.emoji}</div>
+              <div class="shop-info">
+                <div class="shop-name">${g.name} <span style="color:var(--toss-blue);">Lv.${lv}</span></div>
+                <div class="shop-desc">${g.descFn(lv)}</div>
+              </div>
+              <button type="button" class="shop-act-btn ${isMax ? 'active' : ''}" data-upgrade="${g.id}" ${isMax || !canAfford ? 'disabled' : ''}>
+                ${isMax ? 'MAX' : `강화 ${cost}🪙`}
+              </button>
+            </div>
+          `;
+        }).join('');
+
+        shopSkinListEl.innerHTML = WEAPON_SKINS.map((s) => {
+          const owned = META.unlockedSkins.includes(s.id);
+          const equipped = META.equippedSkin === s.id;
+          const canAfford = META.coins >= s.cost;
+          let btnCls = '';
+          let btnTxt = `${s.cost}🪙 구매`;
+          let disabled = !canAfford;
+          if (equipped) {
+            btnCls = 'active';
+            btnTxt = '장착중';
+            disabled = true;
+          } else if (owned) {
+            btnCls = 'owned';
+            btnTxt = '장착하기';
+            disabled = false;
+          }
+          return `
+            <div class="shop-row ${equipped ? 'equipped' : ''}">
+              <div class="shop-emoji">${s.emoji}</div>
+              <div class="shop-info">
+                <div class="shop-name">${s.name}</div>
+                <div class="shop-desc">${s.desc}</div>
+              </div>
+              <button type="button" class="shop-act-btn ${btnCls}" data-skin="${s.id}" ${disabled ? 'disabled' : ''}>${btnTxt}</button>
+            </div>
+          `;
+        }).join('');
+
+        shopGearListEl.querySelectorAll('[data-upgrade]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const id = btn.dataset.upgrade;
+            const lv = getGearLevel(id);
+            if (lv >= 5) return;
+            const cost = GEAR_UPGRADE_COSTS[lv];
+            if (META.coins < cost) return;
+            META.coins -= cost;
+            META.gearLevels[id] = lv + 1;
+            saveMeta();
+            sound.init();
+            sound.playCoin();
+            syncGearUI();
+            renderShop();
+          });
+        });
+
+        shopSkinListEl.querySelectorAll('[data-skin]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const id = btn.dataset.skin;
+            const skin = WEAPON_SKINS.find((x) => x.id === id);
+            if (!skin) return;
+            sound.init();
+            if (!META.unlockedSkins.includes(id)) {
+              if (META.coins < skin.cost) return;
+              META.coins -= skin.cost;
+              META.unlockedSkins.push(id);
+              sound.playCoin();
+            } else {
+              sound.playPassChime();
+            }
+            META.equippedSkin = id;
+            saveMeta();
+            syncGearUI();
+            renderShop();
+          });
+        });
+      }
+      syncGearUI();
+
+      const POINTER = {
+        active: false,
+        id: null,
+        startX: 0,
+        startY: 0,
+        swiped: false
+      };
+
+      const FORK = {
+        unlockAt: 0,
+        unlocked: false,
+        choices: [],
+        holdingIdx: -1,
+        holdProgress: 0
+      };
+
+      let prngFn = Math.random;
+      function rand() {
+        return prngFn();
+      }
+
+      const STATE = {
+        sector: 1,
+        sectorClears: 0,
+        bossSpawnedInSector: false,
+        hearts: 3,
+        maxHearts: 3,
+        score: 0,
+        displayScore: 0,
+        lastRenderedCombo: 0,
+        distance: 0,
+        totalCleared: 0,
+        bestScore: parseInt(safeGetStorage('angry_commute_best', '0'), 10) || 0,
+        combo: 0,
+        maxCombo: 0,
+        justCount: 0,
+        bossKills: 0,
+        fever: 0,
+        feverTimer: 0,
+        wasInFever: false,
+        onePunchTimer: 0,
+        umbrellaShield: 0,
+        expressActive: false,
+        blackoutTimer: 0,
+        blackoutCooldown: 15,
+        breatherTimer: 0,
+        invulnTimer: 0,
+        hitstopTimer: 0,
+        slowMoTimer: 0,
+        cameraTilt: 0,
+        cameraZoom: 0,
+        corridorScroll: 0,
+        runCycle: 0,
+        shakeTime: 0,
+        shakeIntensity: 0,
+        hitFlash: 0,
+        redWarnFlash: 0,
+        greenCollectFlash: 0,
+        goldJustFlash: 0,
+        nextWeaveDir: 1,
+        rushBurstRemain: 0,
+        lastRushLane: 1,
+        sinceLastBuff: 0,
+        cards: {},
+        cardScoreMult: 0,
+        stationBannerTimer: 0,
+        stationBannerTitle: '',
+        stationBannerSub: '',
+        stationBannerColor: '#3182f6',
+        rainDrops: [],
+        targets: [],
+        flyingPeople: [],
+        particles: [],
+        shockwaves: [],
+        hitBursts: [],
+        swipeStreaks: [],
+        floatingTexts: [],
+        speedLines: [],
+        hands: {
+          leftPunch: 0,
+          rightPunch: 0,
+          leftStyle: 'jab',
+          rightStyle: 'cross',
+          comboStep: 0,
+          lastPunchAt: 0,
+          lastHand: 'right',
+          swipeAnim: 0,
+          swipeDir: -1,
+          hookAnim: 0,
+          hookDir: 1,
+          uppercutAnim: 0
+        }
+      };
+
+      for (let i = 0; i < 28; i++) {
+        const angle = (Math.PI * 2 * i) / 28 + (Math.random() - 0.5) * 0.14;
+        STATE.speedLines.push({
+          angle,
+          dist: 0.2 + Math.random() * 0.8,
+          speed: 1.25 + Math.random() * 1.4,
+          hue: (i * 25) % 360
+        });
+      }
+
+      for (let i = 0; i < 36; i++) {
+        STATE.rainDrops.push({
+          x: Math.random() * 460,
+          y: Math.random() * 940,
+          len: 16 + Math.random() * 22,
+          speed: 540 + Math.random() * 340
+        });
+      }
+
+      function getCurrentStation() {
+        const idx = (STATE.sector - 1) % STATIONS.length;
+        const loop = Math.floor((STATE.sector - 1) / STATIONS.length);
+        const base = STATIONS[idx];
+        return {
+          ...base,
+          idx,
+          loop,
+          displayName: loop > 0 ? `심야 ${base.name} +${loop}` : base.name,
+          displayLineColor: loop > 0 ? 'rgba(168, 85, 247, 0.72)' : base.lineColor,
+          displayStripeColor: loop > 0 ? '#a855f7' : base.stripeColor
+        };
+      }
+
+      function triggerStationBanner() {
+        const st = getCurrentStation();
+        STATE.stationBannerTimer = 1.4;
+        STATE.stationBannerTitle = st.loop > 0
+          ? `🌙 심야 ${st.name} +${st.loop}`
+          : `${STATE.sector}역 · ${st.name}`;
+        STATE.stationBannerSub = '';
+        STATE.stationBannerColor = st.displayLineColor;
+      }
+
+      function triggerShake(intensity = 9, duration = 0.13) {
+        STATE.shakeIntensity = Math.max(STATE.shakeIntensity, intensity);
+        STATE.shakeTime = Math.max(STATE.shakeTime, duration);
+      }
+
+      function spawnDebris(x, y, color, count = 14, speedScale = 1.0) {
+        for (let i = 0; i < count; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const speed = (140 + Math.random() * 260) * speedScale;
+          STATE.particles.push({
+            x, y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 90,
+            w: 6 + Math.random() * 8,
+            h: 4 + Math.random() * 6,
+            color,
+            rot: Math.random() * Math.PI * 2,
+            vrot: (Math.random() - 0.5) * 16,
+            life: 0.4 + Math.random() * 0.3,
+            maxLife: 0.7
+          });
+        }
+      }
+
+      function spawnShockwave(x, y, color, maxRadius = 110) {
+        STATE.shockwaves.push({
+          x, y,
+          radius: 18,
+          maxRadius,
+          color,
+          life: 0.2,
+          maxLife: 0.2
+        });
+      }
+
+      function spawnHitBurst(x, y, size, color = '#ffffff') {
+        STATE.hitBursts.push({
+          x, y,
+          size: Math.max(46, size * 0.95),
+          color,
+          rot: Math.random() * Math.PI * 2,
+          life: 0.16,
+          maxLife: 0.16
+        });
+      }
+
+      function spawnSwipeStreak(x, y, dir, color, isSuccess, axis = 'V') {
+        STATE.swipeStreaks.push({
+          x, y, dir, color, isSuccess, axis,
+          life: isSuccess ? 0.28 : 0.18,
+          maxLife: isSuccess ? 0.28 : 0.18
+        });
+      }
+
+      function spawnFloatingText(x, y, text, color = '#ffffff', scale = 1.0) {
+        STATE.floatingTexts.push({
+          x, y, text, color, scale,
+          vy: -105,
+          life: 0.78,
+          maxLife: 0.78
+        });
+      }
+
+      function cardLevel(id) {
+        return STATE.cards[id] || 0;
+      }
+
+      function getJustZoneMin() {
+        const shoesBonus = selectedGear === 'shoes' ? getGearLevel('shoes') * 0.015 : 0;
+        return Math.max(0.54, JUST_ZONE_MIN - cardLevel('just_master') * 0.08 - shoesBonus);
+      }
+
+      function getFeverDuration() {
+        return 5.0 + cardLevel('overcharge_fever') * 2.5;
+      }
+
+      function triggerPunchAnim(forcedHand = null, forcedStyle = null) {
+        const now = performance.now();
+        if (now - STATE.hands.lastPunchAt > 650) {
+          STATE.hands.comboStep = 0;
+        }
+        STATE.hands.lastPunchAt = now;
+
+        const cycleStyles = ['jab', 'cross', 'hook'];
+        const chosenStyle = forcedStyle || cycleStyles[STATE.hands.comboStep % cycleStyles.length];
+        STATE.hands.comboStep += 1;
+
+        let hand = forcedHand;
+        if (hand !== 'left' && hand !== 'right') {
+          hand = STATE.hands.lastHand === 'left' ? 'right' : 'left';
+        }
+        STATE.hands.lastHand = hand;
+
+        if (hand === 'left') {
+          STATE.hands.leftPunch = 1.0;
+          STATE.hands.leftStyle = chosenStyle;
+        } else {
+          STATE.hands.rightPunch = 1.0;
+          STATE.hands.rightStyle = chosenStyle;
+        }
+
+        const isHeavy = chosenStyle === 'hook' || chosenStyle === 'uppercut';
+        const tiltKick = (hand === 'left' ? 1 : -1) * (isHeavy ? 0.026 : 0.014);
+        STATE.cameraTilt = Math.max(-0.06, Math.min(0.06, STATE.cameraTilt + tiltKick));
+        STATE.cameraZoom = Math.min(0.048, STATE.cameraZoom + (isHeavy ? 0.026 : 0.015));
+      }
+
+      function triggerSwipeAnim(dir) {
+        STATE.hands.swipeAnim = 1.0;
+        STATE.hands.swipeDir = dir;
+        STATE.cameraZoom = Math.min(0.04, STATE.cameraZoom + 0.014);
+      }
+
+      function triggerHookAnim(dir) {
+        STATE.hands.hookAnim = 1.0;
+        STATE.hands.hookDir = dir;
+        STATE.cameraTilt = Math.max(-0.07, Math.min(0.07, STATE.cameraTilt + dir * 0.032));
+        STATE.cameraZoom = Math.min(0.045, STATE.cameraZoom + 0.02);
+      }
+
+      function triggerUppercutAnim() {
+        STATE.hands.uppercutAnim = 1.0;
+        STATE.cameraZoom = Math.min(0.06, STATE.cameraZoom + 0.038);
+      }
+
+      function updateActionHint() {}
+
+      function updateHUD() {
+        const st = getCurrentStation();
+        sectorBadgeEl.textContent = `${STATE.sector}역 · ${st.name.split(' ')[0]}`;
+        sectorBadgeEl.style.background = st.displayLineColor;
+
+        let hStr = '';
+        for (let i = 0; i < STATE.maxHearts; i++) {
+          hStr += i < STATE.hearts ? SVG_HEART_FULL : SVG_HEART_EMPTY;
+        }
+        heartsEl.innerHTML = hStr;
+
+        if (STATE.combo >= 5) {
+          comboEl.textContent = `${STATE.combo}x`;
+          comboEl.classList.add('active');
+          if (STATE.combo !== STATE.lastRenderedCombo) {
+            STATE.lastRenderedCombo = STATE.combo;
+            comboEl.classList.remove('pop');
+            void comboEl.offsetWidth;
+            comboEl.classList.add('pop');
+          }
+        } else {
+          STATE.lastRenderedCombo = STATE.combo;
+          comboEl.classList.remove('active');
+        }
+
+        scoreEl.textContent = Math.round(STATE.displayScore).toLocaleString();
+
+        if (STATE.feverTimer > 0) {
+          const pct = (STATE.feverTimer / getFeverDuration()) * 100;
+          feverFillEl.style.width = `${Math.min(100, pct)}%`;
+          feverFillEl.style.background = 'linear-gradient(90deg, #ef4444, #f97316, #fbbf24)';
+          feverIconEl.innerHTML = SVG_FLAME;
+        } else {
+          feverFillEl.style.width = `${Math.min(100, STATE.fever)}%`;
+          feverFillEl.style.background = 'linear-gradient(90deg, #f59e0b, #fbbf24, #fef08a)';
+          feverIconEl.innerHTML = SVG_BOLT;
+        }
+
+        let chips = '';
+        if (STATE.onePunchTimer > 0) chips += `<span class="buff-chip buff-onepunch">☕${STATE.onePunchTimer.toFixed(0)}</span>`;
+        if (STATE.umbrellaShield > 0) chips += `<span class="buff-chip buff-shield">🛡️${STATE.umbrellaShield}</span>`;
+        buffsBarEl.innerHTML = chips;
+      }
+
+      function createPhoneZombieChild(zStart, weaveDir) {
+        return {
+          kind: 'RED', isBoss: false, isPerson: true, isSplitter: false,
+          guardActive: false, bossGuardUsed: false, finishReady: false, finishTaps: 0, lane: 0,
+          icon: '📱🚶', assetKey: 'mob_phone', color: '#f04452', debris: '#fdba74',
+          hp: 1, maxHp: 1, z: zStart, speed: 0.58,
+          weaveDir, xOffset: weaveDir * 0.45,
+          hitFlash: 0, squash: 0, shakeX: 0, hitStreak: 0
+        };
+      }
+
+      function createTarget() {
+        const st = getCurrentStation();
+        const sec = STATE.sector;
+        const baseSpeed = Math.min(0.92, 0.36 + (sec - 1) * 0.075 + STATE.totalCleared * 0.002 + st.loop * 0.05);
+        const weaveDir = STATE.nextWeaveDir;
+        STATE.nextWeaveDir *= -1;
+
+        if (STATE.feverTimer > 0) {
+          const tpl = RED_PEOPLE[Math.floor(rand() * RED_PEOPLE.length)];
+          return {
+            kind: 'RED', isBoss: false, isPerson: true, isSplitter: false,
+            guardActive: false, bossGuardUsed: false, finishReady: false, finishTaps: 0, lane: 0,
+            icon: tpl.icon, assetKey: tpl.assetKey, color: '#f04452', debris: '#fca5a5',
+            hp: 2, maxHp: 2, z: 0.08, speed: baseSpeed * 1.15,
+            weaveDir, xOffset: 0, hitFlash: 0, squash: 0, shakeX: 0, hitStreak: 0
+          };
+        }
+
+        if (STATE.sectorClears >= BOSS_EVERY_N_CLEARS && !STATE.bossSpawnedInSector) {
+          STATE.bossSpawnedInSector = true;
+          STATE.rushBurstRemain = 0;
+          const tpl = MINI_BOSSES[(sec - 1) % MINI_BOSSES.length];
+          const hp = tpl.minHp + st.loop * 18;
+          return {
+            kind: 'RED', isBoss: true, isPerson: tpl.isPerson, isSplitter: false,
+            bossName: tpl.name,
+            guardActive: false, bossGuardUsed: false, finishReady: false, finishTaps: 0, lane: 0,
+            icon: tpl.icon, assetKey: tpl.assetKey, color: '#f04452', debris: tpl.debris,
+            hp, maxHp: hp, z: 0.02, speed: Math.min(0.58, baseSpeed * 0.62),
+            weaveDir: 0, xOffset: 0, hitFlash: 0, squash: 0, shakeX: 0, hitStreak: 0
+          };
+        }
+
+        if (STATE.rushBurstRemain > 0) {
+          STATE.rushBurstRemain -= 1;
+          STATE.lastRushLane *= -1;
+          const lane = STATE.lastRushLane;
+          return {
+            kind: 'RUSH', isBoss: false, isPerson: true, isSplitter: false,
+            guardActive: false, bossGuardUsed: false, finishReady: false, finishTaps: 0, lane,
+            icon: lane < 0 ? '🏃‍♂️' : '🏃‍♀️', assetKey: lane < 0 ? 'mob_rush_m' : 'mob_rush_f', color: '#f04452', debris: '#fca5a5',
+            hp: 1, maxHp: 1, z: 0.1, speed: Math.min(0.86, baseSpeed * 1.05),
+            weaveDir: lane, xOffset: lane * 0.54,
+            hitFlash: 0, squash: 0, shakeX: 0, hitStreak: 0
+          };
+        }
+
+        const roll = rand();
+        const greenChance = Math.min(0.42, 0.21 + cardLevel('triple_shot') * 0.10);
+        const guaranteedBuff = STATE.totalCleared >= 2 && STATE.sinceLastBuff >= (sec >= 3 ? 4 : 5);
+        const hpReduction = cardLevel('midnight_rush');
+        const sectorHpBonus = sec === 1 ? 0 : (sec === 2 ? 3 : (sec === 3 ? 6 : 6 + (sec - 3) * 3));
+        const guardWeight = st.idx === 2 || st.idx === 3 ? 0.17 : 0.12;
+        const dashWeight = st.idx === 3 || st.idx === 4 ? 0.15 : 0.09;
+        const rushWeight = st.idx === 1 || st.idx === 4 ? 0.13 : (sec >= 2 ? 0.08 : 0);
+        const splitWeight = st.idx === 1 ? 0.14 : (sec >= 2 ? 0.09 : 0);
+        const heavyWeight = sec === 1 ? 0 : (sec === 2 ? 0.16 : 0.26);
+
+        if ((STATE.totalCleared >= 1 && roll < greenChance) || guaranteedBuff) {
+          STATE.sinceLastBuff = 0;
+          const r = rand();
+          let buffType = 'COFFEE';
+          let icon = '☕';
+          let assetKey = 'item_coffee';
+          if (r >= 0.42 && r < 0.72) {
+            buffType = 'SHIELD';
+            icon = '🛡️';
+            assetKey = 'item_shield';
+          } else if (r >= 0.72) {
+            buffType = 'ENERGY';
+            icon = '🔋';
+            assetKey = 'item_energy';
+          }
+          return {
+            kind: 'GREEN', buffType, icon, assetKey, color: '#10b981', debris: '#6ee7b7',
+            guardActive: false, bossGuardUsed: false, finishReady: false, finishTaps: 0, lane: 0,
+            hp: 5, maxHp: 5, z: 0.02, speed: Math.min(0.68, baseSpeed * 0.88),
+            weaveDir, xOffset: 0, hitFlash: 0, squash: 0, shakeX: 0
+          };
+        }
+
+        STATE.sinceLastBuff += 1;
+
+        let cursor = greenChance;
+        if (STATE.totalCleared >= 2 && roll >= cursor && roll < cursor + guardWeight) {
+          const tpl = st.idx === 3 ? GUARD_ENEMIES[0] : GUARD_ENEMIES[Math.floor(rand() * GUARD_ENEMIES.length)];
+          const hp = Math.max(2, Math.min(18, tpl.minHp + sectorHpBonus) - hpReduction);
+          return {
+            kind: 'GUARD', isBoss: false, isPerson: true, isSplitter: false,
+            guardActive: true, guardHp: 3, bossGuardUsed: false, finishReady: false, finishTaps: 0, lane: 0,
+            icon: tpl.icon, assetKey: tpl.assetKey, color: '#38bdf8', debris: tpl.debris,
+            hp, maxHp: hp, z: 0.02, speed: baseSpeed * 0.82,
+            weaveDir, xOffset: 0, hitFlash: 0, squash: 0, shakeX: 0, hitStreak: 0
+          };
+        }
+        cursor += guardWeight;
+
+        if (STATE.totalCleared >= 3 && roll >= cursor && roll < cursor + dashWeight) {
+          const tpl = DASH_HAZARDS[Math.floor(rand() * DASH_HAZARDS.length)];
+          return {
+            kind: 'DASH', isBoss: false, isPerson: false, isSplitter: false,
+            guardActive: false, guardHp: 0, bossGuardUsed: false, finishReady: false, finishTaps: 0, lane: 0,
+            icon: tpl.icon, assetKey: tpl.assetKey, color: '#a855f7', debris: tpl.debris,
+            hp: 1, maxHp: 1, z: 0.02, speed: Math.min(0.76, baseSpeed * 0.90),
+            weaveDir, xOffset: 0, hitFlash: 0, squash: 0, shakeX: 0, hitStreak: 0
+          };
+        }
+        cursor += dashWeight;
+
+        if (rushWeight > 0 && roll >= cursor && roll < cursor + rushWeight) {
+          STATE.rushBurstRemain = 4;
+          STATE.lastRushLane = rand() < 0.5 ? -1 : 1;
+          const lane = STATE.lastRushLane;
+          return {
+            kind: 'RUSH', isBoss: false, isPerson: true, isSplitter: false,
+            guardActive: false, bossGuardUsed: false, finishReady: false, finishTaps: 0, lane,
+            icon: lane < 0 ? '🏃‍♂️' : '🏃‍♀️', assetKey: lane < 0 ? 'mob_rush_m' : 'mob_rush_f', color: '#f04452', debris: '#fca5a5',
+            hp: 1, maxHp: 1, z: 0.08, speed: Math.min(0.84, baseSpeed * 1.04),
+            weaveDir: lane, xOffset: lane * 0.54,
+            hitFlash: 0, squash: 0, shakeX: 0, hitStreak: 0
+          };
+        }
+        cursor += rushWeight;
+
+        if (splitWeight > 0 && roll >= cursor && roll < cursor + splitWeight) {
+          const splitHp = Math.max(2, 4 + Math.floor(sectorHpBonus * 0.6) - hpReduction);
+          return {
+            kind: 'RED', isBoss: false, isPerson: true, isSplitter: true,
+            guardActive: false, bossGuardUsed: false, finishReady: false, finishTaps: 0, lane: 0,
+            icon: '🎒🧍‍♂️', assetKey: 'mob_splitter', color: '#f04452', debris: '#fda4af',
+            hp: splitHp, maxHp: splitHp, z: 0.02, speed: baseSpeed * 0.90,
+            weaveDir, xOffset: 0, hitFlash: 0, squash: 0, shakeX: 0, hitStreak: 0
+          };
+        }
+        cursor += splitWeight;
+
+        if (heavyWeight > 0 && roll >= cursor && roll < cursor + heavyWeight) {
+          const tpl = HEAVY_WALLS[Math.floor(rand() * HEAVY_WALLS.length)];
+          const heavyHp = Math.max(4, Math.min(24, 7 + sectorHpBonus + sec) - hpReduction);
+          return {
+            kind: 'RED', isBoss: false, isHeavy: true, isPerson: tpl.isPerson, isSplitter: false,
+            guardActive: false, bossGuardUsed: false, finishReady: false, finishTaps: 0, lane: 0,
+            icon: tpl.icon, assetKey: tpl.assetKey, color: '#f04452', debris: tpl.debris,
+            hp: heavyHp, maxHp: heavyHp, z: 0.02, speed: Math.min(0.68, baseSpeed * 0.86),
+            weaveDir, xOffset: 0, hitFlash: 0, squash: 0, shakeX: 0, hitStreak: 0
+          };
+        }
+
+        const isPerson = rand() < 0.6;
+        const pool = isPerson ? RED_PEOPLE : RED_OBSTACLES;
+        const tpl = pool[Math.floor(rand() * pool.length)];
+        const hp = Math.max(2, Math.min(18, tpl.minHp + Math.floor(rand() * (tpl.maxHp - tpl.minHp + 1)) + sectorHpBonus) - hpReduction);
+        return {
+          kind: 'RED', isBoss: false, isPerson: tpl.isPerson, isSplitter: false,
+          guardActive: false, bossGuardUsed: false, finishReady: false, finishTaps: 0, lane: 0,
+          icon: tpl.icon, assetKey: tpl.assetKey, color: '#f04452', debris: tpl.debris,
+          hp, maxHp: hp, z: 0.02, speed: baseSpeed,
+          weaveDir, xOffset: 0, hitFlash: 0, squash: 0, shakeX: 0, hitStreak: 0
+        };
+      }
+
+      function getTargetMetrics(t) {
+        const zClamped = Math.max(0.02, Math.min(1.22, t.z));
+        const persp = Math.pow(zClamped, 2.05);
+        const y = vpY + (H * 0.56 - vpY) * persp;
+        const sizeScale = t.isBoss ? 0.74 : (t.isHeavy ? 0.69 : 0.62);
+        const size = 22 + W * sizeScale * persp;
+        const x = vpX + t.xOffset * (W * 0.34) * Math.min(1, persp * 1.65);
+        return { x, y, size, persp };
+      }
+
+      function addScoreAndFever(basePts, feverGain = 14) {
+        STATE.combo += 1;
+        if (STATE.combo > STATE.maxCombo) STATE.maxCombo = STATE.combo;
+
+        if (STATE.combo > 0 && STATE.combo % 20 === 0 && STATE.umbrellaShield < 4) {
+          STATE.umbrellaShield += 1;
+          sound.playBuffChime();
+          spawnFloatingText(vpX, H * 0.36, '+🛡️', '#7dd3fc', 1.2);
+        }
+
+        const rhythmLv = cardLevel('one_two_rhythm');
+        if (rhythmLv > 0 && STATE.combo > 0 && STATE.combo % 10 === 0 && STATE.feverTimer <= 0) {
+          STATE.fever = Math.min(100, STATE.fever + 20 * rhythmLv);
+        }
+
+        const st = getCurrentStation();
+        const loopMult = 1 + st.loop * 0.5;
+        const comboStepMult = rhythmLv > 0 ? 0.3 : 0.15;
+        let mult = (1 + Math.min(2.5, Math.floor(STATE.combo / 10) * comboStepMult) + STATE.cardScoreMult) * loopMult;
+        if (STATE.feverTimer > 0) mult *= (2 + cardLevel('overcharge_fever'));
+        if (STATE.expressActive) mult *= 1.5;
+        if (cardLevel('last_stand') > 0 && STATE.hearts === 1) mult *= 2.5;
+        STATE.score += Math.round(basePts * mult);
+
+        if (STATE.feverTimer <= 0) {
+          const gearMult = selectedGear === 'tumbler' ? (1.2 + getGearLevel('tumbler') * 0.12) : 1.0;
+          STATE.fever = Math.min(100, STATE.fever + feverGain * gearMult);
+          if (STATE.fever >= 100) {
+            STATE.fever = 0;
+            STATE.feverTimer = getFeverDuration();
+            STATE.wasInFever = true;
+            sound.playFever();
+            triggerShake(13, 0.24);
+            spawnFloatingText(vpX, H * 0.38, '🔥 FEVER!', '#fde047', 1.3);
+          }
+        }
+        updateHUD();
+      }
+
+      function tryShockwaveSplash(isCritOrJust) {
+        const swLv = cardLevel('shockwave_punch');
+        if (swLv <= 0 || !isCritOrJust) return;
+        if (STATE.targets.length > 0 && STATE.targets[0].kind !== 'GREEN' && STATE.targets[0].kind !== 'DASH') {
+          const nextT = STATE.targets[0];
+          const nm = getTargetMetrics(nextT);
+          nextT.hp -= 2 * swLv;
+          nextT.hitFlash = 0.1;
+          nextT.squash = 0.9;
+          spawnShockwave(nm.x, nm.y, '#fb923c', nm.size * 0.95);
+          if (nextT.hp <= 0 && !nextT.isBoss) {
+            STATE.targets.shift();
+            STATE.totalCleared += 1;
+            STATE.sectorClears += 1;
+            STATE.flyingPeople.push({
+              icon: nextT.icon, x: nm.x, y: nm.y, size: nm.size,
+              vx: (rand() < 0.5 ? -1 : 1) * 480, vy: -700,
+              rot: 0, vrot: 16, life: 0.65, maxLife: 0.65
+            });
+            addScoreAndFever(150, 10);
+          }
+        }
+      }
+
+      function tryDominoStrike(isCritFinisher) {
+        const bowlLv = cardLevel('bowling_chain');
+        const interval = bowlLv > 0 ? 3 : 5;
+        const maxChain = 1 + bowlLv;
+        const byCombo = STATE.combo > 0 && STATE.combo % interval === 0;
+        const briefcaseDomino = 0.55 + getGearLevel('briefcase') * 0.07;
+        const byCrit = isCritFinisher && rand() < (selectedGear === 'briefcase' ? briefcaseDomino : 0.32);
+        if (!byCombo && !byCrit) {
+          tryShockwaveSplash(isCritFinisher);
+          return;
+        }
+
+        let knocked = 0;
+        while (knocked < maxChain && STATE.targets.length > 0 && (STATE.targets[0].kind === 'RED' || STATE.targets[0].kind === 'GUARD') && !STATE.targets[0].isBoss) {
+          const victim = STATE.targets.shift();
+          const vm = getTargetMetrics(victim);
+          knocked += 1;
+          STATE.totalCleared += 1;
+          STATE.sectorClears += 1;
+          sound.playDomino();
+          triggerShake(12, 0.16);
+          spawnShockwave(vm.x, vm.y, '#fbbf24', vm.size * 1.05);
+          spawnDebris(vm.x, vm.y, '#fde047', 12, 1.05);
+
+          STATE.flyingPeople.push({
+            icon: victim.icon, assetKey: victim.assetKey, x: vm.x, y: vm.y, size: vm.size,
+            vx: (rand() < 0.5 ? -1 : 1) * 520, vy: -760,
+            rot: 0, vrot: 18, life: 0.7, maxLife: 0.7
+          });
+
+          addScoreAndFever(180, 12);
+        }
+        if (knocked === 0) tryShockwaveSplash(isCritFinisher);
+      }
+
+      function drawRoguelikeChoices() {
+        const pool = [...ROGUELIKE_CARDS];
+        const picked = [];
+        for (let i = 0; i < 3 && pool.length > 0; i++) {
+          const idx = Math.floor(rand() * pool.length);
+          picked.push(pool.splice(idx, 1)[0]);
+        }
+        return picked;
+      }
+
+      function resetForkHold() {
+        FORK.holdingIdx = -1;
+        FORK.holdProgress = 0;
+        forkGatesEl.querySelectorAll('.rogue-card').forEach((el) => {
+          el.classList.remove('holding');
+          const fill = el.querySelector('.rogue-fill');
+          if (fill) fill.style.width = '0%';
+        });
+      }
+
+      function openCrossroad() {
+        gameState = 'FORK';
+        STATE.targets = [];
+        POINTER.active = false;
+        FORK.unlockAt = performance.now() + 450;
+        FORK.unlocked = false;
+        FORK.holdingIdx = -1;
+        FORK.holdProgress = 0;
+        FORK.choices = drawRoguelikeChoices();
+
+        forkGatesEl.classList.add('locked');
+        forkGatesEl.innerHTML = FORK.choices.map((c, idx) => {
+          const curLv = cardLevel(c.id);
+          const lvBadge = curLv > 0 ? `Lv.${curLv} → Lv.${curLv + 1}` : c.tag;
+          return `
+            <button type="button" class="rogue-card ${c.theme}" data-idx="${idx}">
+              <div class="rogue-fill"></div>
+              <div class="rogue-emoji">${c.emoji}</div>
+              <div class="rogue-body">
+                <div class="rogue-top">
+                  <span class="rogue-name">${c.name}</span>
+                  <span class="rogue-tag">${lvBadge}</span>
+                </div>
+                <div class="rogue-desc">${c.desc}</div>
+              </div>
+            </button>
+          `;
+        }).join('');
+
+        forkGatesEl.querySelectorAll('.rogue-card').forEach((btn) => {
+          const idx = parseInt(btn.dataset.idx, 10);
+          btn.addEventListener('pointerdown', (e) => {
+            if (gameState !== 'FORK' || !FORK.unlocked) return;
+            e.preventDefault();
+            sound.init();
+            FORK.holdingIdx = idx;
+            FORK.holdProgress = 0;
+            btn.classList.add('holding');
+          });
+          btn.addEventListener('pointerup', resetForkHold);
+          btn.addEventListener('pointerleave', resetForkHold);
+          btn.addEventListener('pointercancel', resetForkHold);
+        });
+
+        const totalCards = Object.values(STATE.cards).reduce((a, b) => a + b, 0);
+        forkDeckSummaryEl.textContent = totalCards > 0 ? `보유 ${totalCards}장` : '';
+        forkStatusEl.textContent = '잠시 후...';
+        forkOverlay.classList.remove('hidden');
+      }
+
+      function confirmCrossroad(choiceIdx) {
+        const picked = FORK.choices[choiceIdx];
+        FORK.holdingIdx = -1;
+        FORK.holdProgress = 0;
+        forkOverlay.classList.add('hidden');
+
+        STATE.sector += 1;
+        STATE.sectorClears = 0;
+        STATE.bossSpawnedInSector = false;
+        STATE.breatherTimer = 0.55;
+        STATE.expressActive = false;
+        STATE.targets = [];
+
+        if (picked) {
+          STATE.cards[picked.id] = (STATE.cards[picked.id] || 0) + 1;
+          if (picked.id === 'pantry_heal') {
+            STATE.hearts = Math.min(STATE.maxHearts, STATE.hearts + 1);
+            STATE.umbrellaShield = Math.min(4, STATE.umbrellaShield + 2);
+          } else if (picked.id === 'last_stand') {
+            STATE.umbrellaShield = Math.min(4, STATE.umbrellaShield + 1);
+          } else if (picked.id === 'express_line') {
+            STATE.expressActive = true;
+            STATE.cardScoreMult += 0.6;
+          } else if (picked.id === 'midnight_rush') {
+            STATE.cardScoreMult += 0.5;
+          }
+          sound.playBuffChime();
+        }
+
+        lastTime = performance.now();
+        inputLockUntil = lastTime + 350;
+        gameState = 'PLAYING';
+        const stNext = getCurrentStation();
+        if (stNext.idx === 2) STATE.blackoutCooldown = 4.5;
+        triggerStationBanner();
+        updateHUD();
+      }
+
+      function clearFrontTarget(target, m, mode, isCritFinisher = false, swipeDir = -1) {
+        STATE.targets.shift();
+        STATE.totalCleared += 1;
+        if (!target.isBoss && STATE.feverTimer <= 0) {
+          STATE.sectorClears += 1;
+        }
+
+        const graceMs = selectedGear === 'shoes' ? (480 + getGearLevel('shoes') * 60) : 380;
+        inertiaGraceUntil = performance.now() + graceMs;
+
+        if (mode === 'GREEN_GRAB') {
+          STATE.greenCollectFlash = 1.0;
+          sound.playBuffChime();
+          spawnShockwave(m.x, m.y, '#34d399', m.size * 1.15);
+          spawnSwipeStreak(m.x, m.y, swipeDir, '#34d399', true);
+
+          for (let i = 0; i < 18; i++) {
+            STATE.particles.push({
+              x: m.x + (Math.random() - 0.5) * m.size * 0.6,
+              y: m.y + (Math.random() - 0.5) * m.size * 0.4,
+              vx: (Math.random() - 0.5) * 200,
+              vy: swipeDir * (260 + Math.random() * 280),
+              w: 6 + Math.random() * 6,
+              h: 6 + Math.random() * 6,
+              color: i % 2 === 0 ? '#34d399' : '#a7f3d0',
+              rot: Math.random() * Math.PI * 2,
+              vrot: (Math.random() - 0.5) * 10,
+              life: 0.48 + Math.random() * 0.25,
+              maxLife: 0.73
+            });
+          }
+
+          if (target.buffType === 'COFFEE') {
+            STATE.onePunchTimer = 6.5 + cardLevel('triple_shot') * 2.5;
+            addScoreAndFever(160, 18);
+          } else if (target.buffType === 'SHIELD') {
+            STATE.umbrellaShield = Math.min(5, STATE.umbrellaShield + 2);
+            for (const q of STATE.targets) {
+              q.z = Math.max(0.08, q.z - 0.12);
+            }
+            addScoreAndFever(160, 16);
+          } else if (target.buffType === 'ENERGY') {
+            if (STATE.hearts < STATE.maxHearts) {
+              STATE.hearts = Math.min(STATE.maxHearts, STATE.hearts + 1);
+            } else {
+              STATE.umbrellaShield = Math.min(5, STATE.umbrellaShield + 1);
+            }
+            addScoreAndFever(160, 55);
+          }
+          updateHUD();
+          return;
+        }
+
+        if (mode === 'BOSS_SMASH' || mode === 'BOSS_UPPERCUT') {
+          const isUpper = mode === 'BOSS_UPPERCUT';
+          STATE.bossKills += 1;
+          STATE.slowMoTimer = 0;
+          STATE.hitstopTimer = isUpper ? 0.11 : 0.07;
+          STATE.hitFlash = isUpper ? 0.28 : 0.18;
+          if (isUpper) {
+            sound.playUppercutFinish();
+            triggerUppercutAnim();
+            STATE.flyingPeople.push({
+              icon: target.icon, assetKey: target.assetKey, x: m.x, y: m.y, size: m.size * 1.1,
+              vx: (rand() < 0.5 ? -1 : 1) * 180, vy: -1250,
+              rot: 0, vrot: 22, life: 0.95, maxLife: 0.95
+            });
+          } else {
+            sound.playWhooshKO(false, true);
+          }
+          triggerShake(isUpper ? 20 : 16, 0.32);
+          spawnShockwave(m.x, m.y, isUpper ? '#f97316' : '#fbbf24', m.size * 1.45);
+          spawnDebris(m.x, m.y, '#fde047', isUpper ? 30 : 22, 1.4);
+          addScoreAndFever(isUpper ? 900 : 500, isUpper ? 40 : 28);
+
+          setTimeout(() => {
+            if (gameState === 'PLAYING') openCrossroad();
+          }, 480);
+          return;
+        }
+
+        if (mode === 'DASH_DODGE') {
+          const isJust = isCritFinisher;
+          sound.playDodgeWhoosh(isJust);
+          STATE.cameraTilt = swipeDir * 0.14;
+          spawnSwipeStreak(m.x, m.y, swipeDir, isJust ? '#ffffff' : '#c084fc', true, 'H');
+          spawnShockwave(m.x, m.y, isJust ? '#ffffff' : '#a855f7', m.size * 0.9);
+          STATE.flyingPeople.push({
+            icon: target.icon, assetKey: target.assetKey, x: m.x, y: m.y, size: m.size,
+            vx: -swipeDir * 680, vy: 180,
+            rot: 0, vrot: -swipeDir * 10, life: 0.45, maxLife: 0.45
+          });
+          if (cardLevel('dodge_counter') > 0) {
+            const dcLv = cardLevel('dodge_counter');
+            STATE.onePunchTimer = Math.max(STATE.onePunchTimer, 1.5 * dcLv);
+            if (STATE.feverTimer <= 0) STATE.fever = Math.min(100, STATE.fever + 25 * dcLv);
+          }
+          if (isJust) {
+            STATE.justCount += 1;
+            STATE.slowMoTimer = 0.42;
+            triggerShake(9, 0.14);
+            spawnFloatingText(m.x, m.y - 28, '💨 코앞 ×2', '#ffffff', 1.28);
+            addScoreAndFever(280, 26);
+          } else {
+            addScoreAndFever(150, 14);
+          }
+          return;
+        }
+
+        if (mode === 'RUSH_KO') {
+          STATE.hitstopTimer = 0.022;
+          STATE.hitFlash = 0.08;
+          sound.playOneTwo(STATE.combo);
+          triggerShake(7, 0.09);
+          spawnShockwave(m.x, m.y, '#38bdf8', m.size * 0.85);
+          spawnDebris(m.x, m.y, '#7dd3fc', 9, 0.85);
+          STATE.flyingPeople.push({
+            icon: target.icon, assetKey: target.assetKey, x: m.x, y: m.y, size: m.size,
+            vx: target.lane * 560, vy: -640,
+            rot: 0, vrot: target.lane * 16, life: 0.65, maxLife: 0.65
+          });
+          addScoreAndFever(170, 15);
+          return;
+        }
+
+        if (mode === 'LAUNCH_PERSON') {
+          STATE.hitstopTimer = 0.038;
+          STATE.hitFlash = 0.1;
+          sound.playWhooshKO(true, false);
+          triggerShake(10, 0.14);
+          spawnShockwave(m.x, m.y, '#fb7185', m.size * 0.9);
+          spawnDebris(m.x, m.y, target.debris, 10, 0.85);
+
+          const dir = Math.random() < 0.5 ? -1 : 1;
+          STATE.flyingPeople.push({
+            icon: target.icon, assetKey: target.assetKey, x: m.x, y: m.y, size: m.size,
+            vx: dir * (430 + Math.random() * 210), vy: -(680 + Math.random() * 200),
+            rot: 0, vrot: dir * 15, life: 0.7, maxLife: 0.7
+          });
+
+          addScoreAndFever(130, 14);
+
+          if (target.isSplitter) {
+            STATE.targets.unshift(
+              createPhoneZombieChild(0.36, -1),
+              createPhoneZombieChild(0.20, 1)
+            );
+          } else {
+            tryDominoStrike(isCritFinisher);
+          }
+        } else if (mode === 'SHATTER_OBS') {
+          STATE.hitstopTimer = 0.042;
+          STATE.hitFlash = 0.12;
+          sound.playWhooshKO(false, false);
+          triggerShake(12, 0.16);
+          spawnShockwave(m.x, m.y, '#f04452', m.size * 0.95);
+          spawnDebris(m.x, m.y, target.debris, 18, 1.1);
+
+          addScoreAndFever(150, 15);
+          tryDominoStrike(isCritFinisher);
+        }
+      }
+
+      function damageMental(impactPos = null) {
+        if (STATE.invulnTimer > 0) return;
+
+        if (STATE.umbrellaShield > 0) {
+          STATE.umbrellaShield -= 1;
+          sound.playBuffChime();
+          const sx = impactPos ? impactPos.x : vpX;
+          const sy = impactPos ? impactPos.y : H * 0.55;
+          spawnShockwave(sx, sy, '#7dd3fc', 120);
+          triggerShake(7, 0.1);
+          updateHUD();
+          return;
+        }
+
+        STATE.hearts -= 1;
+        STATE.combo = 0;
+        STATE.redWarnFlash = 1.0;
+        STATE.hitstopTimer = 0.09;
+        sound.playWarningBuzz();
+        triggerShake(15, 0.22);
+        safeVibrate([70, 40, 100]);
+        updateHUD();
+
+        if (STATE.hearts <= 0) {
+          triggerGameOver();
+        } else {
+          STATE.invulnTimer = 1.0;
+        }
+      }
+
+      function handleAnySwipe(dx, dy) {
+        const isHoriz = Math.abs(dx) >= Math.abs(dy);
+        const hDir = dx !== 0 ? (dx < 0 ? -1 : 1) : (STATE.nextWeaveDir || 1);
+        const vDir = dy !== 0 ? (dy < 0 ? -1 : 1) : -1;
+        const axis = isHoriz ? 'H' : 'V';
+        const dir = isHoriz ? hDir : vDir;
+
+        const front = STATE.targets[0];
+        if (!front || front.z < SWIPE_ZONE_Z) {
+          if (isHoriz) triggerHookAnim(hDir);
+          else triggerSwipeAnim(vDir);
+          sound.playAirSwipe();
+          spawnSwipeStreak(vpX, H * 0.55, dir, 'rgba(255, 255, 255, 0.5)', false, axis);
+          return;
+        }
+
+        const m = getTargetMetrics(front);
+
+        if (front.isBoss && front.finishReady) {
+          triggerUppercutAnim();
+          spawnSwipeStreak(m.x, m.y, -1, '#fde047', true, 'V');
+          clearFrontTarget(front, m, 'BOSS_UPPERCUT', true, -1);
+          return;
+        }
+
+        if (front.kind === 'GREEN') {
+          triggerSwipeAnim(vDir);
+          clearFrontTarget(front, m, 'GREEN_GRAB', false, vDir);
+          return;
+        }
+
+        if (front.kind === 'DASH') {
+          triggerHookAnim(hDir);
+          const isJust = front.z >= getJustZoneMin() - 0.08;
+          clearFrontTarget(front, m, 'DASH_DODGE', isJust, hDir);
+          return;
+        }
+
+        if (front.guardActive) {
+          triggerHookAnim(hDir);
+          const isJust = front.z >= getJustZoneMin() - 0.05;
+          front.guardActive = false;
+          front.guardHp = 0;
+          front.color = '#f04452';
+          front.hitFlash = 0.12;
+          front.squash = 1.05;
+          front.shakeX = hDir * 22;
+          front.z = Math.max(HIT_ZONE_Z + 0.02, front.z - 0.14);
+          front.speed *= 0.85;
+          sound.playGuardBreak();
+          triggerShake(11, 0.16);
+          spawnSwipeStreak(m.x, m.y, dir, '#7dd3fc', true, axis);
+          spawnShockwave(m.x, m.y, '#38bdf8', m.size * 1.1);
+          spawnDebris(m.x, m.y, '#7dd3fc', 16, 1.15);
+
+          const breakDmg = (isJust ? 4 : 3) + cardLevel('just_master');
+          if (cardLevel('dodge_counter') > 0) {
+            const dcLv = cardLevel('dodge_counter');
+            STATE.onePunchTimer = Math.max(STATE.onePunchTimer, 1.5 * dcLv);
+            if (STATE.feverTimer <= 0) STATE.fever = Math.min(100, STATE.fever + 25 * dcLv);
+          }
+          if (front.isBoss) {
+            front.hp = Math.max(1, front.hp - breakDmg);
+            if (front.hp <= 1) {
+              front.finishReady = true;
+              STATE.slowMoTimer = 2.0;
+            }
+          } else {
+            front.hp -= breakDmg;
+            if (isJust) {
+              STATE.justCount += 1;
+            }
+            if (front.hp <= 0) {
+              if (isJust) spawnFloatingText(m.x, m.y - 28, '💥 코앞 ×2', '#ffffff', 1.3);
+              clearFrontTarget(front, m, 'LAUNCH_PERSON', true, hDir);
+            }
+          }
+          return;
+        }
+
+        if (front.z >= HIT_ZONE_Z) {
+          handleUserPunch('auto');
+          return;
+        }
+
+        if (isHoriz) triggerHookAnim(hDir);
+        else triggerSwipeAnim(vDir);
+        sound.playAirSwipe();
+        spawnSwipeStreak(m.x, m.y, dir, 'rgba(255, 255, 255, 0.5)', false, axis);
+      }
+
+      function handleUserPunch(tapSide = 'auto') {
+        const front = STATE.targets[0];
+        if (!front || front.z < HIT_ZONE_Z) {
+          triggerPunchAnim(tapSide === 'auto' ? null : tapSide);
+          return;
+        }
+
+        const m = getTargetMetrics(front);
+
+        if (front.kind === 'GREEN') {
+          if (performance.now() <= inertiaGraceUntil) return;
+
+          triggerPunchAnim(tapSide === 'auto' ? null : tapSide);
+          front.hp -= 1;
+          front.hitFlash = 0.08;
+          front.squash = 0.85;
+          front.shakeX = (Math.random() < 0.5 ? -1 : 1) * 12;
+          front.z = Math.max(SWIPE_ZONE_Z + 0.02, front.z - 0.055);
+
+          if (front.hp > 0) {
+            sound.playGlassClink();
+            triggerShake(3, 0.05);
+            spawnDebris(m.x, m.y, '#cbd5e1', 3, 0.5);
+          } else {
+            STATE.targets.shift();
+            STATE.totalCleared += 1;
+            sound.playDullShatter();
+            spawnDebris(m.x, m.y, '#94a3b8', 11, 0.78);
+            spawnDebris(m.x, m.y, '#475569', 7, 0.68);
+            triggerShake(5, 0.07);
+          }
+          return;
+        }
+
+        if (front.kind === 'DASH') {
+          if (performance.now() <= inertiaGraceUntil) return;
+          triggerPunchAnim(tapSide === 'auto' ? null : tapSide);
+          sound.playGuardClang();
+          triggerShake(4, 0.07);
+          spawnShockwave(m.x, m.y, '#c084fc', m.size * 0.45);
+          return;
+        }
+
+        if (front.guardActive) {
+          triggerPunchAnim(tapSide === 'auto' ? null : tapSide);
+          front.guardHp = (front.guardHp || 3) - 1;
+          front.hitFlash = 0.07;
+          front.squash = 0.75;
+          front.shakeX = (Math.random() < 0.5 ? -1 : 1) * 12;
+          front.z = Math.max(HIT_ZONE_Z + 0.02, front.z - 0.055);
+          if (front.guardHp <= 0) {
+            front.guardActive = false;
+            front.color = '#f04452';
+            sound.playGuardBreak();
+            triggerShake(9, 0.13);
+            spawnShockwave(m.x, m.y, '#38bdf8', m.size * 0.95);
+            spawnDebris(m.x, m.y, '#7dd3fc', 12, 1.0);
+          } else {
+            sound.playGuardClang();
+            triggerShake(5, 0.07);
+            spawnShockwave(m.x, m.y, '#38bdf8', m.size * 0.48);
+            spawnDebris(m.x, m.y, '#7dd3fc', 4, 0.6);
+          }
+          return;
+        }
+
+        if (front.kind === 'RUSH') {
+          const matched = tapSide === 'auto' || (tapSide === 'left' && front.lane < 0) || (tapSide === 'right' && front.lane > 0);
+          triggerPunchAnim(tapSide === 'auto' ? (front.lane < 0 ? 'left' : 'right') : tapSide);
+          if (matched) {
+            clearFrontTarget(front, m, 'RUSH_KO', false);
+          } else {
+            sound.playGuardClang();
+            front.shakeX = -front.lane * 12;
+            front.z = Math.max(HIT_ZONE_Z + 0.02, front.z - 0.03);
+          }
+          return;
+        }
+
+        if (front.isBoss && front.finishReady) {
+          triggerPunchAnim(tapSide === 'auto' ? null : tapSide);
+          front.finishTaps += 1;
+          front.hitFlash = 0.08;
+          front.squash = 0.85;
+          front.z = Math.max(HIT_ZONE_Z + 0.05, front.z - 0.04);
+          sound.playPunch(8, true);
+          if (front.finishTaps >= 3) {
+            clearFrontTarget(front, m, 'BOSS_SMASH', true);
+          }
+          return;
+        }
+
+        const isCloseHeavy = front.z >= getJustZoneMin() && front.z <= JUST_ZONE_MAX;
+        const briefcaseCrit = 0.20 + getGearLevel('briefcase') * 0.05;
+        const critChance = (selectedGear === 'briefcase' ? briefcaseCrit : 0) + cardLevel('overtime_rage') * 0.15;
+        const isCrit = critChance > 0 && rand() < critChance;
+        const baseDmg = 1 + cardLevel('overtime_rage') + (cardLevel('last_stand') > 0 && STATE.hearts === 1 ? 2 : 0);
+
+        let dmg = baseDmg;
+        if (isCloseHeavy) {
+          dmg = baseDmg * 2 + cardLevel('just_master');
+        } else if (isCrit) {
+          dmg = baseDmg * 2;
+        }
+
+        if (STATE.onePunchTimer > 0) {
+          dmg = front.isBoss ? Math.max(dmg, 5) : front.hp;
+        } else if (STATE.feverTimer > 0) {
+          dmg = front.isBoss ? Math.max(dmg, 5) : Math.max(dmg, 4);
+        }
+
+        const willKO = front.hp - dmg <= 0;
+        const punchStyle = (willKO && (isCloseHeavy || isCrit))
+          ? 'uppercut'
+          : ((isCloseHeavy || isCrit) ? 'hook' : null);
+        triggerPunchAnim(tapSide === 'auto' ? null : tapSide, punchStyle);
+        front.hitStreak += 1;
+
+        front.hp -= dmg;
+        front.hitFlash = 0.08;
+        front.squash = isCloseHeavy ? 1.25 : 0.92;
+        front.shakeX = (Math.random() < 0.5 ? -1 : 1) * (isCloseHeavy ? 20 : 12);
+        const knockback = front.isBoss ? 0.025 : (isCloseHeavy ? 0.052 : 0.036);
+        front.z = Math.max(HIT_ZONE_Z + 0.02, front.z - knockback);
+
+        if (front.isBoss && !front.bossGuardUsed && front.hp <= Math.ceil(front.maxHp * 0.5) && front.hp > 1) {
+          front.bossGuardUsed = true;
+          front.guardActive = true;
+          front.guardHp = 4;
+          front.color = '#38bdf8';
+          sound.playGuardClang();
+          triggerShake(10, 0.16);
+          spawnShockwave(m.x, m.y, '#38bdf8', m.size * 1.1);
+          return;
+        }
+
+        if (front.isBoss && front.hp <= 1) {
+          front.hp = 1;
+          front.finishReady = true;
+          front.z = Math.min(front.z, 0.72);
+          STATE.slowMoTimer = 2.4;
+          sound.playJustCounter();
+          triggerShake(12, 0.2);
+          spawnShockwave(m.x, m.y, '#fb923c', m.size * 1.2);
+          return;
+        }
+
+        const skin = getEquippedSkin();
+        if (front.hp <= 0) {
+          if (isCloseHeavy) {
+            STATE.justCount += 1;
+            STATE.hitstopTimer = 0.055;
+            sound.playJustCounter();
+            spawnHitBurst(m.x, m.y, m.size * 1.15, '#ffffff');
+            spawnFloatingText(m.x, m.y - 28, '💥 코앞 ×2', '#ffffff', 1.35);
+            addScoreAndFever(140, 14);
+          } else {
+            spawnHitBurst(m.x, m.y, m.size * 0.85, skin.particle);
+          }
+          if (skin.id !== 'fist') spawnDebris(m.x, m.y, skin.particle, 6, 0.95);
+          const clearMode = front.isBoss ? 'BOSS_SMASH' : (front.isPerson ? 'LAUNCH_PERSON' : 'SHATTER_OBS');
+          clearFrontTarget(front, m, clearMode, isCloseHeavy || isCrit);
+        } else {
+          if (isCloseHeavy) {
+            sound.playPunch(front.hitStreak + 4, true);
+            triggerShake(front.isBoss ? 10 : 8, 0.09);
+            spawnHitBurst(m.x, m.y, m.size * 0.9, '#ffffff');
+            spawnShockwave(m.x, m.y, '#ffffff', m.size * 0.65);
+            spawnDebris(m.x, m.y, skin.id !== 'fist' ? skin.particle : front.debris, 8, 0.9);
+            if (STATE.feverTimer <= 0) STATE.fever = Math.min(100, STATE.fever + 4);
+            STATE.score += 35;
+          } else {
+            sound.playPunch(front.hitStreak, isCrit || STATE.feverTimer > 0);
+            triggerShake(front.isBoss ? 7 : 5, 0.07);
+            if (isCrit) spawnHitBurst(m.x, m.y, m.size * 0.72, '#ffffff');
+            spawnShockwave(m.x, m.y, skin.id !== 'fist' ? skin.particle : '#ffffff', m.size * 0.45);
+            spawnDebris(m.x, m.y, skin.id !== 'fist' ? skin.particle : front.debris, 5, 0.72);
+          }
+        }
+      }
+
+      function triggerGameOver() {
+        if (gameState === 'GAMEOVER') return;
+        gameState = 'GAMEOVER';
+        POINTER.active = false;
+        updateActionHint();
+
+        const isDaily = gameMode === 'daily';
+        const prevBest = isDaily ? META.dailyBest : STATE.bestScore;
+        const isNewRecord = STATE.score > prevBest && STATE.score > 0;
+
+        if (isDaily) {
+          if (STATE.score > META.dailyBest) {
+            META.dailyBest = STATE.score;
+          }
+        } else if (STATE.score > STATE.bestScore) {
+          STATE.bestScore = STATE.score;
+          safeSetStorage('angry_commute_best', STATE.bestScore);
+        }
+
+        const earnedCoins = Math.max(10, Math.floor(STATE.score / 45) + STATE.justCount * 8 + STATE.bossKills * 25 + Math.floor(STATE.distance / 30));
+        META.coins += earnedCoins;
+        saveMeta();
+
+        const st = getCurrentStation();
+        const remainBoss = Math.max(0, BOSS_EVERY_N_CLEARS - STATE.sectorClears);
+        const gapToBest = prevBest - STATE.score;
+
+        let hookText = '';
+        gameoverHookEl.classList.remove('record');
+        if (isNewRecord) {
+          hookText = '🎉 NEW RECORD!';
+          gameoverHookEl.classList.add('record');
+        } else if (prevBest > 0 && gapToBest > 0 && (gapToBest <= 800 || gapToBest <= prevBest * 0.18)) {
+          hookText = `🔥 최고까지 ${gapToBest.toLocaleString()}점`;
+        } else if (STATE.bossSpawnedInSector) {
+          hookText = `🚨 보스 코앞`;
+        } else if (remainBoss <= 3) {
+          hookText = `🚇 보스까지 ${remainBoss}명`;
+        }
+        gameoverHookEl.style.display = hookText ? 'block' : 'none';
+
+        goModeBadgeEl.textContent = isDaily ? `📅 ${getTodayKey()} 데일리` : '멘탈 소진';
+        goEarnedCoinsEl.textContent = `+${earnedCoins} 🪙`;
+        gameoverHookEl.textContent = hookText;
+        finalScoreEl.textContent = STATE.score.toLocaleString();
+        bestLabelEl.textContent = isDaily ? '오늘 최고' : '최고 기록';
+        bestScoreEl.textContent = (isDaily ? META.dailyBest : STATE.bestScore).toLocaleString();
+        finalDistEl.textContent = `${STATE.sector}역 · ${Math.floor(STATE.distance)}m`;
+        goComboStatEl.textContent = `🔥 최대 ${STATE.maxCombo}콤보`;
+        goJustStatEl.textContent = `💥 코앞×2 ${STATE.justCount}회`;
+        goBossStatEl.textContent = `🚨 보스 ${STATE.bossKills}격파`;
+
+        const ownedCards = Object.keys(STATE.cards);
+        goBuildListEl.innerHTML = ownedCards.length > 0
+          ? ownedCards.map((id) => {
+              const c = ROGUELIKE_CARDS.find((x) => x.id === id);
+              return c ? `<span class="go-build-chip">${c.emoji} ${c.name}${STATE.cards[id] > 1 ? ' ×' + STATE.cards[id] : ''}</span>` : '';
+            }).join('')
+          : '<span class="go-build-chip" style="background:#f2f4f6; color:#6b7684;">환승 특전 미획득</span>';
+
+        shareBtn.textContent = '📋 기록 복사';
+        syncGearUI();
+        gameoverOverlay.classList.remove('hidden');
+      }
+
+      function startGame() {
+        const now = performance.now();
+        lastTime = now;
+        inputLockUntil = now + 350;
+        inertiaGraceUntil = 0;
+        POINTER.active = false;
+
+        if (gameMode === 'daily') {
+          prngFn = createSeededPRNG(`ANGRY_COMMUTE_${getTodayKey()}`);
+        } else {
+          prngFn = Math.random;
+        }
+
+        gameState = 'PLAYING';
+        STATE.sector = 1;
+        STATE.sectorClears = 0;
+        STATE.bossSpawnedInSector = false;
+        STATE.hearts = 3;
+        STATE.score = 0;
+        STATE.displayScore = 0;
+        STATE.lastRenderedCombo = 0;
+        STATE.distance = 0;
+        STATE.totalCleared = 0;
+        STATE.combo = 0;
+        STATE.maxCombo = 0;
+        STATE.justCount = 0;
+        STATE.bossKills = 0;
+        STATE.fever = 0;
+        STATE.feverTimer = 0;
+        STATE.wasInFever = false;
+        STATE.onePunchTimer = 0;
+        STATE.umbrellaShield = 0;
+        STATE.expressActive = false;
+        STATE.blackoutTimer = 0;
+        STATE.blackoutCooldown = 15;
+        STATE.breatherTimer = 0;
+        STATE.invulnTimer = 0;
+        STATE.hitstopTimer = 0;
+        STATE.slowMoTimer = 0;
+        STATE.cameraTilt = 0;
+        STATE.cameraZoom = 0;
+        STATE.shakeTime = 0;
+        STATE.hitFlash = 0;
+        STATE.redWarnFlash = 0;
+        STATE.greenCollectFlash = 0;
+        STATE.goldJustFlash = 0;
+        STATE.rushBurstRemain = 0;
+        STATE.sinceLastBuff = 0;
+        STATE.cards = {};
+        STATE.cardScoreMult = 0;
+        STATE.targets = [createTarget()];
+        STATE.flyingPeople = [];
+        STATE.particles = [];
+        STATE.shockwaves = [];
+        STATE.hitBursts = [];
+        STATE.swipeStreaks = [];
+        STATE.floatingTexts = [];
+
+        titleOverlay.classList.add('hidden');
+        howtoOverlay.classList.add('hidden');
+        shopOverlay.classList.add('hidden');
+        forkOverlay.classList.add('hidden');
+        gameoverOverlay.classList.add('hidden');
+        adOverlay.classList.add('hidden');
+        triggerStationBanner();
+        updateHUD();
+        ensureLoopRunning();
+      }
+
+      function continueAfterAd() {
+        const now = performance.now();
+        lastTime = now;
+        inputLockUntil = now + 350;
+        inertiaGraceUntil = 0;
+        POINTER.active = false;
+
+        adOverlay.classList.add('hidden');
+        gameState = 'PLAYING';
+        STATE.hearts = 3;
+        STATE.invulnTimer = 3.0;
+        STATE.breatherTimer = 0.6;
+        STATE.targets = [];
+
+        updateHUD();
+        sound.playPassChime();
+        ensureLoopRunning();
+      }
+
+      canvas.addEventListener('pointerdown', (e) => {
+        if (gameState !== 'PLAYING') return;
+        if (performance.now() < inputLockUntil) return;
+        e.preventDefault();
+        sound.init();
+
+        POINTER.active = true;
+        POINTER.id = e.pointerId;
+        POINTER.startX = e.clientX;
+        POINTER.startY = e.clientY;
+        POINTER.swiped = false;
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        if (!POINTER.active || e.pointerId !== POINTER.id || POINTER.swiped) return;
+        if (gameState !== 'PLAYING') return;
+        e.preventDefault();
+
+        const dx = e.clientX - POINTER.startX;
+        const dy = e.clientY - POINTER.startY;
+        if (Math.hypot(dx, dy) >= SWIPE_THRESHOLD_PX) {
+          POINTER.swiped = true;
+          handleAnySwipe(dx, dy);
+        }
+      });
+
+      canvas.addEventListener('pointerup', (e) => {
+        if (!POINTER.active || e.pointerId !== POINTER.id) return;
+        const wasSwiped = POINTER.swiped;
+        POINTER.active = false;
+        POINTER.id = null;
+
+        if (!wasSwiped && gameState === 'PLAYING' && performance.now() >= inputLockUntil) {
+          const rect = canvas.getBoundingClientRect();
+          const relX = e.clientX - rect.left;
+          const tapSide = relX < rect.width * 0.5 ? 'left' : 'right';
+          handleUserPunch(tapSide);
+        }
+      });
+
+      canvas.addEventListener('pointercancel', (e) => {
+        if (POINTER.active && e.pointerId === POINTER.id) {
+          POINTER.active = false;
+          POINTER.id = null;
+        }
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (e.repeat) return;
+        if (gameState !== 'PLAYING') return;
+        if (performance.now() < inputLockUntil) return;
+
+        if (e.code === 'Space') {
+          e.preventDefault();
+          sound.init();
+          handleUserPunch('auto');
+        } else if (e.code === 'KeyZ' || e.code === 'KeyF') {
+          e.preventDefault();
+          sound.init();
+          handleUserPunch('left');
+        } else if (e.code === 'KeyX' || e.code === 'KeyJ') {
+          e.preventDefault();
+          sound.init();
+          handleUserPunch('right');
+        } else if (e.code === 'ArrowUp' || e.code === 'KeyW') {
+          e.preventDefault();
+          sound.init();
+          handleAnySwipe(0, -1);
+        } else if (e.code === 'ArrowDown' || e.code === 'KeyS') {
+          e.preventDefault();
+          sound.init();
+          handleAnySwipe(0, 1);
+        } else if (e.code === 'ArrowLeft' || e.code === 'KeyA') {
+          e.preventDefault();
+          sound.init();
+          handleAnySwipe(-1, 0);
+        } else if (e.code === 'ArrowRight' || e.code === 'KeyD') {
+          e.preventDefault();
+          sound.init();
+          handleAnySwipe(1, 0);
+        }
+      });
+
+      gearBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          selectedGear = btn.dataset.gear || 'briefcase';
+          safeSetStorage('angry_commute_gear', selectedGear);
+          syncGearUI();
+          sound.init();
+          sound.playPassChime();
+        });
+      });
+
+      startBtn.addEventListener('click', () => {
+        sound.init();
+        startGame();
+      });
+
+      restartBtn.addEventListener('click', () => {
+        sound.init();
+        startGame();
+      });
+
+      gearChangeBtn.addEventListener('click', () => {
+        gameoverOverlay.classList.add('hidden');
+        titleOverlay.classList.remove('hidden');
+        gameState = 'TITLE';
+        syncGearUI();
+      });
+
+      modeNormalBtn.addEventListener('click', () => {
+        gameMode = 'normal';
+        sound.init();
+        sound.playPassChime();
+        syncGearUI();
+      });
+
+      modeDailyBtn.addEventListener('click', () => {
+        gameMode = 'daily';
+        sound.init();
+        sound.playPassChime();
+        syncGearUI();
+      });
+
+      closeHowtoBtn.addEventListener('click', () => {
+        sound.init();
+        sound.playPassChime();
+        howtoOverlay.classList.add('hidden');
+      });
+
+      howtoOverlay.addEventListener('click', (e) => {
+        if (e.target === howtoOverlay) {
+          sound.init();
+          sound.playPassChime();
+          howtoOverlay.classList.add('hidden');
+        }
+      });
+
+      helpBtn.addEventListener('click', () => {
+        sound.init();
+        sound.playPassChime();
+        howtoOverlay.classList.remove('hidden');
+      });
+
+      openShopBtn.addEventListener('click', () => {
+        sound.init();
+        sound.playPassChime();
+        renderShop();
+        shopOverlay.classList.remove('hidden');
+      });
+
+      closeShopBtn.addEventListener('click', () => {
+        sound.init();
+        sound.playPassChime();
+        shopOverlay.classList.add('hidden');
+        syncGearUI();
+      });
+
+      shareBtn.addEventListener('click', () => {
+        const st = getCurrentStation();
+        const modeTitle = gameMode === 'daily' ? `📅 ${getTodayKey()} 오늘의 지옥철` : '🚇 분노의 퇴근길';
+        const cardsTxt = Object.keys(STATE.cards).map((id) => {
+          const c = ROGUELIKE_CARDS.find((x) => x.id === id);
+          return c ? c.emoji : '';
+        }).join('');
+        const text = `[${modeTitle}]\n🏆 점수: ${STATE.score.toLocaleString()}점 (${STATE.sector}역 ${st.displayName} · ${Math.floor(STATE.distance)}m)\n🔥 최대 ${STATE.maxCombo}콤보 | ⚡ 저스트 ${STATE.justCount}회${cardsTxt ? ` | 덱 ${cardsTxt}` : ''}`;
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text);
+          }
+        } catch (e) {}
+        sound.init();
+        sound.playCoin();
+        shareBtn.textContent = '✅ 복사 완료!';
+        setTimeout(() => { shareBtn.textContent = '📋 기록 복사'; }, 1600);
+      });
+
+      reviveBtn.addEventListener('click', () => {
+        sound.init();
+        if (adIntervalId) clearInterval(adIntervalId);
+        gameState = 'AD';
+        gameoverOverlay.classList.add('hidden');
+        adOverlay.classList.remove('hidden');
+
+        let remainMs = 2000;
+        adCountdownEl.textContent = '2.0';
+        adIntervalId = setInterval(() => {
+          remainMs -= 100;
+          if (remainMs > 0) {
+            adCountdownEl.textContent = (remainMs / 1000).toFixed(1);
+          } else {
+            clearInterval(adIntervalId);
+            adIntervalId = null;
+            continueAfterAd();
+          }
+        }, 100);
+      });
+
+      muteBtn.innerHTML = SVG_SOUND_ON;
+      muteBtn.addEventListener('click', () => {
+        sound.init();
+        const isMuted = sound.toggleMute();
+        muteBtn.innerHTML = isMuted ? SVG_SOUND_OFF : SVG_SOUND_ON;
+      });
+
+      window.addEventListener('blur', resetForkHold);
+
+      function update(dt) {
+        if (STATE.shakeTime > 0) STATE.shakeTime -= dt;
+        if (STATE.hitFlash > 0) STATE.hitFlash -= dt;
+        if (STATE.redWarnFlash > 0) STATE.redWarnFlash = Math.max(0, STATE.redWarnFlash - dt * 1.45);
+        if (STATE.greenCollectFlash > 0) STATE.greenCollectFlash = Math.max(0, STATE.greenCollectFlash - dt * 1.6);
+        if (STATE.goldJustFlash > 0) STATE.goldJustFlash = Math.max(0, STATE.goldJustFlash - dt * 2.0);
+        STATE.cameraTilt *= Math.pow(0.05, dt);
+        STATE.cameraZoom *= Math.pow(0.0015, dt);
+
+        if (gameState === 'FORK') {
+          STATE.corridorScroll = (STATE.corridorScroll + 1.1 * dt) % 1.0;
+          if (!FORK.unlocked && performance.now() >= FORK.unlockAt) {
+            FORK.unlocked = true;
+            forkGatesEl.classList.remove('locked');
+            forkStatusEl.textContent = '꾹 눌러 선택';
+          }
+          if (FORK.unlocked && FORK.holdingIdx >= 0) {
+            FORK.holdProgress = Math.min(1, FORK.holdProgress + dt / 0.45);
+            const pct = `${(FORK.holdProgress * 100).toFixed(1)}%`;
+            const cardEl = forkGatesEl.querySelector(`.rogue-card[data-idx="${FORK.holdingIdx}"]`);
+            if (cardEl) {
+              const fill = cardEl.querySelector('.rogue-fill');
+              if (fill) fill.style.width = pct;
+            }
+            if (FORK.holdProgress >= 1) {
+              confirmCrossroad(FORK.holdingIdx);
+            }
+          }
+          return;
+        }
+
+        if (STATE.hitstopTimer > 0) {
+          STATE.hitstopTimer -= dt;
+          return;
+        }
+
+        if (STATE.hands.leftPunch > 0) STATE.hands.leftPunch = Math.max(0, STATE.hands.leftPunch - dt * 6.8);
+        if (STATE.hands.rightPunch > 0) STATE.hands.rightPunch = Math.max(0, STATE.hands.rightPunch - dt * 6.8);
+        if (STATE.hands.swipeAnim > 0) STATE.hands.swipeAnim = Math.max(0, STATE.hands.swipeAnim - dt * 5.6);
+        if (STATE.hands.hookAnim > 0) STATE.hands.hookAnim = Math.max(0, STATE.hands.hookAnim - dt * 5.6);
+        if (STATE.hands.uppercutAnim > 0) STATE.hands.uppercutAnim = Math.max(0, STATE.hands.uppercutAnim - dt * 3.8);
+
+        if (gameState !== 'PLAYING') {
+          STATE.corridorScroll = (STATE.corridorScroll + 1.4 * dt) % 1.0;
+          updateActionHint();
+          return;
+        }
+
+        let timeScale = 1.0;
+        if (STATE.slowMoTimer > 0) {
+          STATE.slowMoTimer = Math.max(0, STATE.slowMoTimer - dt);
+          timeScale = 0.36;
+        }
+        const simDt = dt * timeScale;
+
+        let speedMult = 1.0;
+        if (STATE.feverTimer > 0) speedMult *= 1.3;
+        if (STATE.expressActive) speedMult *= 1.25;
+
+        STATE.corridorScroll = (STATE.corridorScroll + 3.1 * speedMult * simDt) % 1.0;
+        STATE.distance += 19 * speedMult * simDt;
+        STATE.runCycle += simDt * (14.2 * speedMult);
+
+        if (STATE.feverTimer > 0) {
+          STATE.feverTimer = Math.max(0, STATE.feverTimer - dt);
+          if (STATE.feverTimer === 0 && STATE.wasInFever) {
+            STATE.wasInFever = false;
+            STATE.breatherTimer = 0.5;
+            STATE.targets = [];
+          }
+        }
+
+        if (STATE.invulnTimer > 0) STATE.invulnTimer = Math.max(0, STATE.invulnTimer - dt);
+        if (STATE.onePunchTimer > 0) STATE.onePunchTimer = Math.max(0, STATE.onePunchTimer - dt);
+        if (STATE.stationBannerTimer > 0) STATE.stationBannerTimer = Math.max(0, STATE.stationBannerTimer - dt);
+
+        const curStation = getCurrentStation();
+        if (curStation.rain) {
+          for (const rd of STATE.rainDrops) {
+            rd.y += rd.speed * dt;
+            rd.x -= 95 * dt;
+            if (rd.y > H + 20) { rd.y = -20; rd.x = Math.random() * (W + 80); }
+            if (rd.x < -20) rd.x = W + 20;
+          }
+        }
+
+        if (STATE.displayScore < STATE.score) {
+          STATE.displayScore += Math.max(1, (STATE.score - STATE.displayScore) * Math.min(1, dt * 16));
+          if (STATE.score - STATE.displayScore < 1) STATE.displayScore = STATE.score;
+        } else if (STATE.displayScore > STATE.score) {
+          STATE.displayScore = STATE.score;
+        }
+
+        updateHUD();
+
+        for (const sl of STATE.speedLines) {
+          sl.dist += sl.speed * speedMult * simDt;
+          if (sl.dist > 1.25) sl.dist = 0.2 + Math.random() * 0.14;
+        }
+
+        if (STATE.breatherTimer > 0) {
+          STATE.breatherTimer = Math.max(0, STATE.breatherTimer - dt);
+        } else {
+          const isHighTempo = STATE.feverTimer > 0 || STATE.rushBurstRemain > 0;
+          const maxQueue = isHighTempo ? 5 : 4;
+          const spawnThreshold = isHighTempo ? 0.14 : 0.22;
+          const hasBoss = STATE.targets.some((x) => x.isBoss);
+          if (STATE.targets.length === 0) {
+            STATE.targets.push(createTarget());
+          } else if (!hasBoss && STATE.targets.length < maxQueue) {
+            const tail = STATE.targets[STATE.targets.length - 1];
+            if (tail.z >= spawnThreshold) {
+              STATE.targets.push(createTarget());
+            }
+          }
+        }
+
+        const queueGap = STATE.feverTimer > 0 ? 0.10 : 0.13;
+        for (let i = 0; i < STATE.targets.length; i++) {
+          const t = STATE.targets[i];
+          const isFront = i === 0;
+
+          const desiredOffset = t.kind === 'RUSH'
+            ? t.lane * 0.54
+            : (isFront ? 0 : t.weaveDir * Math.min(0.68, t.z * 1.35));
+          t.xOffset += (desiredOffset - t.xOffset) * Math.min(1, simDt * 9.5);
+
+          const isSwipeSpecial = t.kind === 'DASH' || t.guardActive || t.kind === 'GREEN' || t.finishReady;
+          const swipeReadyNow = isFront && isSwipeSpecial && (t.z >= SWIPE_ZONE_Z || t.finishReady);
+          if (typeof t.swipeMorph !== 'number') t.swipeMorph = 0;
+          if (swipeReadyNow) {
+            t.swipeMorph = Math.min(1, t.swipeMorph + dt * 9.5);
+          } else {
+            t.swipeMorph = Math.max(0, t.swipeMorph - dt * 10);
+          }
+          const focusSlow = (isFront && isSwipeSpecial && !t.finishReady && t.z >= 0.62) ? 0.50 : 1.0;
+          const zStep = t.speed * speedMult * simDt * (t.finishReady ? 0.22 : focusSlow);
+          if (!isFront && STATE.targets[i - 1]) {
+            const maxBackZ = Math.max(0.08, STATE.targets[i - 1].z - queueGap);
+            t.z = Math.min(maxBackZ, t.z + zStep);
+          } else {
+            t.z += zStep;
+          }
+
+          if (t.hitFlash > 0) t.hitFlash -= dt;
+          if (t.squash > 0) t.squash = Math.max(0, t.squash - dt * 7.5);
+          t.shakeX *= 0.78;
+        }
+
+        if (STATE.targets.length > 0 && STATE.targets[0].z >= 1.0) {
+          const t = STATE.targets[0];
+          const m = getTargetMetrics(t);
+          STATE.targets.shift();
+
+          if (t.kind === 'GREEN') {
+            STATE.totalCleared += 1;
+          } else {
+            STATE.flyingPeople.push({
+              icon: t.icon, x: m.x, y: m.y, size: m.size,
+              vx: (Math.random() < 0.5 ? -1 : 1) * 260, vy: -300,
+              rot: 0, vrot: 8, life: 0.45, maxLife: 0.45
+            });
+            if (STATE.invulnTimer > 0) {
+              spawnShockwave(m.x, m.y, '#10b981', m.size * 0.8);
+            } else {
+              damageMental(m);
+            }
+          }
+        }
+
+        for (let i = STATE.flyingPeople.length - 1; i >= 0; i--) {
+          const fp = STATE.flyingPeople[i];
+          fp.x += fp.vx * dt;
+          fp.y += fp.vy * dt;
+          fp.vy += 1220 * dt;
+          fp.rot += fp.vrot * dt;
+          fp.life -= dt;
+          if (fp.life <= 0) STATE.flyingPeople.splice(i, 1);
+        }
+
+        for (let i = STATE.particles.length - 1; i >= 0; i--) {
+          const p = STATE.particles[i];
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.vy += 560 * dt;
+          p.rot += p.vrot * dt;
+          p.life -= dt;
+          if (p.life <= 0) STATE.particles.splice(i, 1);
+        }
+
+        for (let i = STATE.shockwaves.length - 1; i >= 0; i--) {
+          const sw = STATE.shockwaves[i];
+          sw.life -= dt;
+          sw.radius = sw.maxRadius * (1 - sw.life / sw.maxLife);
+          if (sw.life <= 0) STATE.shockwaves.splice(i, 1);
+        }
+
+        for (let i = STATE.hitBursts.length - 1; i >= 0; i--) {
+          const hb = STATE.hitBursts[i];
+          hb.life -= dt;
+          if (hb.life <= 0) STATE.hitBursts.splice(i, 1);
+        }
+
+        for (let i = STATE.swipeStreaks.length - 1; i >= 0; i--) {
+          const st = STATE.swipeStreaks[i];
+          st.life -= dt;
+          if (st.life <= 0) STATE.swipeStreaks.splice(i, 1);
+        }
+
+        for (let i = STATE.floatingTexts.length - 1; i >= 0; i--) {
+          const ft = STATE.floatingTexts[i];
+          ft.y += ft.vy * dt;
+          ft.vy *= 0.94;
+          ft.life -= dt;
+          if (ft.life <= 0) STATE.floatingTexts.splice(i, 1);
+        }
+      }
+
+      function drawSubwayCorridor() {
+        const bobY = Math.sin(STATE.runCycle) * 5;
+        const curVpY = vpY + bobY;
+        const st = getCurrentStation();
+
+        const ceilGrad = ctx.createLinearGradient(0, 0, 0, curVpY);
+        ceilGrad.addColorStop(0, st.loop > 0 ? '#140624' : st.ceilTop);
+        ceilGrad.addColorStop(1, st.loop > 0 ? '#2b0e4a' : st.ceilBot);
+        ctx.fillStyle = ceilGrad;
+        ctx.fillRect(0, 0, W, curVpY);
+
+        const floorGrad = ctx.createLinearGradient(0, curVpY, 0, H);
+        floorGrad.addColorStop(0, st.loop > 0 ? '#1e1036' : st.floorTop);
+        floorGrad.addColorStop(1, st.loop > 0 ? '#321a59' : st.floorBot);
+        ctx.fillStyle = floorGrad;
+        ctx.fillRect(0, curVpY, W, H - curVpY);
+
+        ctx.fillStyle = st.loop > 0 ? '#180a2e' : st.wall;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(vpX - W * 0.13, curVpY - H * 0.08);
+        ctx.lineTo(vpX - W * 0.13, curVpY + H * 0.1);
+        ctx.lineTo(0, H);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.moveTo(W, 0);
+        ctx.lineTo(vpX + W * 0.13, curVpY - H * 0.08);
+        ctx.lineTo(vpX + W * 0.13, curVpY + H * 0.1);
+        ctx.lineTo(W, H);
+        ctx.closePath();
+        ctx.fill();
+
+        let stripeColor = st.displayStripeColor;
+        if (STATE.feverTimer > 0) stripeColor = '#f97316';
+        else if (STATE.expressActive) stripeColor = '#f59e0b';
+
+        ctx.save();
+        ctx.globalAlpha = 0.72;
+        ctx.strokeStyle = stripeColor;
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.moveTo(0, H * 0.46);
+        ctx.lineTo(vpX - W * 0.13, curVpY + H * 0.01);
+        ctx.moveTo(W, H * 0.46);
+        ctx.lineTo(vpX + W * 0.13, curVpY + H * 0.01);
+        ctx.stroke();
+        ctx.restore();
+
+        if (st.safetyLine) {
+          const blink = 0.45 + 0.45 * Math.sin(performance.now() * 0.01);
+          ctx.save();
+          ctx.strokeStyle = `rgba(250, 204, 21, ${blink})`;
+          ctx.lineWidth = 6;
+          ctx.setLineDash([14, 10]);
+          ctx.beginPath();
+          ctx.moveTo(vpX - W * 0.09, curVpY + H * 0.1);
+          ctx.lineTo(W * 0.06, H);
+          ctx.moveTo(vpX + W * 0.09, curVpY + H * 0.1);
+          ctx.lineTo(W * 0.94, H);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        const slices = 8;
+        for (let i = 0; i < slices; i++) {
+          const tRaw = (i + STATE.corridorScroll) / slices;
+          const p = Math.pow(tRaw, 2.05);
+
+          const halfW = W * 0.13 + W * 0.5 * p;
+          const topY = curVpY - (H * 0.08 + curVpY * 1.06 * p);
+          const botY = curVpY + (H * 0.1 + (H - curVpY) * 1.06 * p);
+          const alpha = Math.min(0.92, 0.12 + p * 0.85);
+
+          ctx.strokeStyle = `rgba(148, 163, 184, ${alpha * 0.4})`;
+          ctx.lineWidth = 1 + p * 2.8;
+          ctx.beginPath();
+          ctx.moveTo(vpX - halfW, botY);
+          ctx.lineTo(vpX + halfW, botY);
+          ctx.stroke();
+
+          const lightW = halfW * 0.62;
+          const lightH = Math.max(2, 11 * p);
+          ctx.fillStyle = STATE.feverTimer > 0
+            ? `rgba(253, 224, 71, ${alpha * 0.95})`
+            : (st.loop > 0 ? `rgba(232, 121, 249, ${alpha * 0.92})` : st.light);
+          ctx.shadowColor = STATE.feverTimer > 0 ? '#fbbf24' : (st.loop > 0 ? '#c084fc' : st.lightGlow);
+          ctx.shadowBlur = 12 * p;
+          ctx.fillRect(vpX - lightW / 2, topY, lightW, lightH);
+          ctx.shadowBlur = 0;
+
+          ctx.strokeStyle = `rgba(100, 116, 139, ${alpha * 0.72})`;
+          ctx.lineWidth = 2 + p * 6;
+          ctx.beginPath();
+          ctx.moveTo(vpX - halfW, topY);
+          ctx.lineTo(vpX - halfW, botY);
+          ctx.moveTo(vpX + halfW, topY);
+          ctx.lineTo(vpX + halfW, botY);
+          ctx.stroke();
+        }
+
+        if (st.rain) {
+          ctx.save();
+          ctx.strokeStyle = 'rgba(186, 230, 253, 0.48)';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          for (const rd of STATE.rainDrops) {
+            ctx.moveTo(rd.x, rd.y);
+            ctx.lineTo(rd.x - 4, rd.y + rd.len);
+          }
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      function drawSpeedLines() {
+        const isFever = STATE.feverTimer > 0;
+        const maxR = Math.hypot(W, H) * 0.7;
+
+        for (const sl of STATE.speedLines) {
+          const r1 = sl.dist * maxR;
+          const r2 = (sl.dist + (isFever ? 0.25 : 0.13)) * maxR;
+          ctx.strokeStyle = isFever
+            ? `hsla(${(sl.hue + performance.now() * 0.35) % 360}, 95%, 65%, 0.6)`
+            : 'rgba(255, 255, 255, 0.13)';
+          ctx.lineWidth = isFever ? 3.4 : 1.5;
+          ctx.beginPath();
+          ctx.moveTo(vpX + Math.cos(sl.angle) * r1, vpY + Math.sin(sl.angle) * r1);
+          ctx.lineTo(vpX + Math.cos(sl.angle) * r2, vpY + Math.sin(sl.angle) * r2);
+          ctx.stroke();
+        }
+      }
+
+      function drawTarget(t, isFront) {
+        const m = getTargetMetrics(t);
+        const x = m.x + (t.shakeX || 0);
+        const y = m.y;
+        const size = m.size;
+        const inHitZone = isFront && t.z >= HIT_ZONE_Z;
+        const inJustZone = isFront && !t.guardActive && (t.kind === 'RED' || t.kind === 'GUARD' || t.kind === 'RUSH') && t.z >= getJustZoneMin() && t.z <= JUST_ZONE_MAX;
+        const isBlackout = false;
+        const nowMs = performance.now();
+        const morph = Math.max(0, Math.min(1, t.swipeMorph || 0));
+        const morphEase = 1 - Math.pow(1 - morph, 3);
+        const morphPop = 1 + Math.sin(morph * Math.PI) * 0.14;
+
+        const sq = t.squash || 0;
+        const closeBeat = inJustZone ? (1 + 0.045 * Math.sin(nowMs * 0.028)) : 1;
+        const scaleX = (1 + sq * 0.18) * closeBeat * morphPop;
+        const scaleY = (1 - sq * 0.16) * closeBeat * morphPop;
+
+        ctx.save();
+        if (!isFront) ctx.globalAlpha = 0.82;
+
+        if (!isBlackout) {
+          ctx.beginPath();
+          ctx.ellipse(x, y + size * 0.56, size * 0.52, size * 0.12, 0, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(0, 0, 0, 0.48)';
+          ctx.fill();
+        }
+
+        ctx.translate(x, y);
+        ctx.scale(scaleX, scaleY);
+
+        const cardW = size * (t.isBoss ? 1.12 : 0.96);
+        const cardH = size * (t.isBoss ? 1.08 : 1.04);
+        const radius = Math.max(10, size * 0.18);
+        const orbR = Math.max(cardW, cardH) * 0.52;
+        const isFlashing = t.hitFlash > 0;
+
+        function traceMorphDiamond(w, h, k) {
+          const hw = w * 0.5;
+          const hh = h * 0.5;
+          const tipX = hw * (1 + k * 0.22);
+          const tipY = hh * (1 + k * 0.22);
+          const corner = 1 - k;
+          ctx.beginPath();
+          ctx.moveTo(0, -tipY);
+          ctx.lineTo(hw * corner, -hh * corner - tipY * k * 0.001);
+          ctx.lineTo(tipX, 0);
+          ctx.lineTo(hw * corner, hh * corner);
+          ctx.lineTo(0, tipY);
+          ctx.lineTo(-hw * corner, hh * corner);
+          ctx.lineTo(-tipX, 0);
+          ctx.lineTo(-hw * corner, -hh * corner);
+          ctx.closePath();
+        }
+
+        function traceMorphShield(w, h, k) {
+          const hw = w * 0.5;
+          const hh = h * 0.5;
+          const topDip = hh * (1 + k * 0.08);
+          const shoulderY = -hh * (1 - k * 0.22);
+          const midY = hh * (0.25 * k);
+          const botTip = hh * (1 + k * 0.26);
+          const botCornerX = hw * (1 - k * 0.72);
+          const botCornerY = hh * (1 - k * 0.18);
+          ctx.beginPath();
+          ctx.moveTo(0, -topDip);
+          ctx.lineTo(hw * (1 + k * 0.08), shoulderY);
+          ctx.lineTo(hw * (1 + k * 0.04), midY);
+          ctx.lineTo(botCornerX, botCornerY);
+          ctx.lineTo(0, botTip);
+          ctx.lineTo(-botCornerX, botCornerY);
+          ctx.lineTo(-hw * (1 + k * 0.04), midY);
+          ctx.lineTo(-hw * (1 + k * 0.08), shoulderY);
+          ctx.closePath();
+        }
+
+        function traceMorphUpArrow(w, h, k) {
+          const hw = w * 0.5;
+          const hh = h * 0.5;
+          const peakY = -hh * (1 + k * 0.34);
+          const shoulderY = -hh * (1 - k * 0.55);
+          ctx.beginPath();
+          ctx.moveTo(0, peakY);
+          ctx.lineTo(hw * (1 + k * 0.12), shoulderY);
+          ctx.lineTo(hw * (1 - k * 0.1), hh);
+          ctx.lineTo(-hw * (1 - k * 0.1), hh);
+          ctx.lineTo(-hw * (1 + k * 0.12), shoulderY);
+          ctx.closePath();
+        }
+
+        if (t.kind === 'GREEN') {
+          const curW = cardW + (orbR * 2 - cardW) * morphEase;
+          const curH = cardH + (orbR * 2 - cardH) * morphEase;
+          const curRad = radius + (Math.min(curW, curH) * 0.5 - radius) * morphEase;
+
+          if (morphEase > 0.05) {
+            const auraR = orbR * 1.55;
+            const auraGrad = ctx.createRadialGradient(0, 0, orbR * 0.3, 0, 0, auraR);
+            auraGrad.addColorStop(0, `rgba(52, 211, 153, ${0.58 * morphEase})`);
+            auraGrad.addColorStop(0.6, `rgba(16, 185, 129, ${0.22 * morphEase})`);
+            auraGrad.addColorStop(1, 'rgba(16, 185, 129, 0)');
+            ctx.fillStyle = auraGrad;
+            ctx.beginPath();
+            ctx.arc(0, 0, auraR, 0, Math.PI * 2);
+            ctx.fill();
+
+            const p1 = 1 + 0.06 * Math.sin(nowMs * 0.015);
+            ctx.save();
+            ctx.scale(p1, p1);
+            ctx.strokeStyle = '#6ee7b7';
+            ctx.lineWidth = 3;
+            ctx.globalAlpha = 0.85 * morphEase;
+            ctx.beginPath();
+            ctx.roundRect(-curW / 2 - 7, -curH / 2 - 7, curW + 14, curH + 14, curRad + 7);
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          ctx.fillStyle = isFlashing ? '#ffffff' : (isBlackout ? 'rgba(6, 9, 16, 0.98)' : 'rgba(6, 78, 59, 0.95)');
+          ctx.strokeStyle = '#6ee7b7';
+          ctx.lineWidth = Math.max(3, size * (0.038 + 0.02 * morphEase));
+          ctx.shadowColor = '#10b981';
+          ctx.shadowBlur = 10 + 16 * morphEase;
+          ctx.beginPath();
+          ctx.roundRect(-curW / 2, -curH / 2, curW, curH, curRad);
+          ctx.fill();
+          ctx.stroke();
+          ctx.shadowBlur = 0;
+        } else if (t.kind === 'DASH') {
+          if (morphEase > 0.05) {
+            const p = 1 + 0.06 * Math.sin(nowMs * 0.024);
+            ctx.save();
+            ctx.scale(p, p);
+            ctx.strokeStyle = '#d8b4fe';
+            ctx.lineWidth = 3.5;
+            ctx.globalAlpha = 0.85 * morphEase;
+            traceMorphDiamond(cardW + 14, cardH + 14, morphEase);
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          ctx.fillStyle = isFlashing ? '#ffffff' : (isBlackout ? 'rgba(6, 9, 16, 0.98)' : 'rgba(59, 7, 100, 0.96)');
+          ctx.strokeStyle = '#c084fc';
+          ctx.lineWidth = Math.max(3, size * (0.036 + 0.022 * morphEase));
+          ctx.shadowColor = '#a855f7';
+          ctx.shadowBlur = 10 + 18 * morphEase;
+          if (morphEase < 0.02) {
+            ctx.beginPath();
+            ctx.roundRect(-cardW / 2, -cardH / 2, cardW, cardH, radius);
+          } else {
+            traceMorphDiamond(cardW, cardH, morphEase);
+          }
+          ctx.fill();
+          ctx.stroke();
+          ctx.shadowBlur = 0;
+        } else {
+          if (inHitZone && !t.guardActive) {
+            const pulse = 1 + 0.05 * Math.sin(nowMs * 0.022);
+            ctx.save();
+            ctx.scale(pulse, pulse);
+            ctx.strokeStyle = t.finishReady ? '#fb923c' : '#f04452';
+            ctx.lineWidth = (t.isBoss || inJustZone) ? 5 : 3.5;
+            ctx.globalAlpha = inJustZone ? 0.92 : 0.7;
+            if (t.finishReady && morphEase > 0.05) {
+              traceMorphUpArrow(cardW + 14, cardH + 14, morphEase);
+            } else {
+              ctx.beginPath();
+              ctx.roundRect(-cardW / 2 - 7, -cardH / 2 - 7, cardW + 14, cardH + 14, radius + 5);
+            }
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          let bgFill = 'rgba(48, 12, 18, 0.95)';
+          if (t.finishReady) bgFill = 'rgba(124, 45, 18, 0.95)';
+          if (isBlackout) bgFill = 'rgba(6, 9, 16, 0.98)';
+
+          const borderColor = t.guardActive
+            ? '#38bdf8'
+            : (t.finishReady ? '#fb923c' : ((inHitZone || isBlackout) ? '#f04452' : 'rgba(240, 68, 82, 0.55)'));
+
+          ctx.fillStyle = isFlashing ? '#ffffff' : bgFill;
+          ctx.strokeStyle = borderColor;
+          ctx.lineWidth = (inHitZone || isBlackout || t.guardActive) ? Math.max(4, size * 0.055) : Math.max(2.5, size * 0.032);
+          ctx.shadowColor = (inHitZone || isBlackout || t.guardActive) ? borderColor : 'transparent';
+          ctx.shadowBlur = (inHitZone || isBlackout || t.guardActive) ? 22 : 0;
+          if (t.finishReady && morphEase > 0.05) {
+            traceMorphUpArrow(cardW, cardH, morphEase);
+          } else {
+            ctx.beginPath();
+            ctx.roundRect(-cardW / 2, -cardH / 2, cardW, cardH, radius);
+          }
+          ctx.fill();
+          ctx.stroke();
+          ctx.shadowBlur = 0;
+        }
+
+        if (t.kind === 'GREEN' && t.hp < t.maxHp) {
+          ctx.save();
+          ctx.strokeStyle = t.hp <= 2 ? 'rgba(255, 255, 255, 0.92)' : 'rgba(255, 255, 255, 0.55)';
+          ctx.lineWidth = Math.max(2, size * 0.025);
+          ctx.beginPath();
+          ctx.moveTo(-orbR * 0.45, -orbR * 0.38);
+          ctx.lineTo(-orbR * 0.08, -orbR * 0.04);
+          ctx.lineTo(orbR * 0.22, -orbR * 0.22);
+          if (t.hp <= 2) {
+            ctx.moveTo(-orbR * 0.08, -orbR * 0.04);
+            ctx.lineTo(orbR * 0.44, orbR * 0.38);
+            ctx.moveTo(-orbR * 0.08, -orbR * 0.04);
+            ctx.lineTo(-orbR * 0.34, orbR * 0.4);
+          }
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        if (t.kind === 'GREEN' && size > 36 && morphEase > 0.25) {
+          ctx.fillStyle = '#a7f3d0';
+          ctx.font = `900 ${Math.max(10, Math.floor(size * 0.13))}px sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          for (let s = 0; s < 4; s++) {
+            const phase = (nowMs * 0.0018 + s * 0.25) % 1;
+            const sx = (s % 2 === 0 ? -1 : 1) * (orbR * 0.85 + (s < 2 ? 5 : -5));
+            const sy = orbR * 0.65 - phase * (orbR * 1.7);
+            ctx.globalAlpha = Math.sin(phase * Math.PI) * 0.95 * morphEase;
+            ctx.fillText(s % 2 === 0 ? '+' : '✦', sx, sy);
+          }
+          ctx.globalAlpha = isFront ? 1 : 0.82;
+        }
+
+        if (isBlackout) {
+          const eyeColor = t.guardActive ? '#38bdf8' : t.color;
+          ctx.fillStyle = eyeColor;
+          ctx.shadowColor = eyeColor;
+          ctx.shadowBlur = 14;
+          const eyeR = Math.max(4, size * 0.065);
+          ctx.beginPath();
+          ctx.arc(-size * 0.14, -size * 0.04, eyeR, 0, Math.PI * 2);
+          ctx.arc(size * 0.14, -size * 0.04, eyeR, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.shadowBlur = 0;
+        } else {
+          const isHitPose = t.hitFlash > 0 || (t.squash || 0) > 0.35;
+          const spr = (isHitPose && t.assetKey && getAsset(`${t.assetKey}_hit`)) || (t.assetKey && getAsset(t.assetKey));
+          if (spr) {
+            const sprSize = size * (t.isBoss ? 0.98 : 0.86);
+            ctx.drawImage(spr, -sprSize / 2, -sprSize / 2, sprSize, sprSize);
+          } else {
+            ctx.font = `${Math.floor(size * (t.isBoss ? 0.44 : 0.52))}px sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(t.icon, 0, 0);
+          }
+        }
+
+        if (t.guardActive && !isBlackout) {
+          ctx.save();
+          ctx.fillStyle = `rgba(56, 189, 248, ${0.24 + 0.16 * morphEase})`;
+          ctx.strokeStyle = '#7dd3fc';
+          ctx.lineWidth = Math.max(3, size * (0.032 + 0.018 * morphEase));
+          if (morphEase < 0.02) {
+            ctx.beginPath();
+            ctx.roundRect(-cardW / 2 - 3, -cardH / 2 - 3, cardW + 6, cardH + 6, radius + 2);
+          } else {
+            traceMorphShield(cardW + 10, cardH + 10, morphEase);
+          }
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.strokeStyle = 'rgba(224, 242, 254, 0.72)';
+          ctx.lineWidth = Math.max(2, size * 0.025);
+          ctx.beginPath();
+          ctx.moveTo(-cardW * 0.30, -cardH * 0.36);
+          ctx.lineTo(-cardW * 0.42, -cardH * 0.08);
+          ctx.moveTo(cardW * 0.32, cardH * 0.10);
+          ctx.lineTo(cardW * 0.18, cardH * 0.36);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        if (isFront && size > 42 && (t.kind === 'RED' || t.kind === 'GUARD')) {
+          const barW = cardW * 0.86;
+          const barH = Math.max(8, size * 0.075);
+          const barY = -cardH / 2 - barH - 10;
+
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
+          ctx.beginPath();
+          ctx.roundRect(-barW / 2, barY, barW, barH, barH / 2);
+          ctx.fill();
+
+          ctx.fillStyle = t.guardActive ? '#38bdf8' : (t.finishReady ? '#fb923c' : '#f04452');
+          ctx.beginPath();
+          ctx.roundRect(-barW / 2, barY, barW * Math.max(0, t.hp / t.maxHp), barH, barH / 2);
+          ctx.fill();
+        }
+
+        if (size > 40 && morphEase > 0.35 && (t.guardActive || t.kind === 'DASH')) {
+          const wobble = Math.sin(nowMs * 0.018) * 6;
+          const badgeColor = t.guardActive ? '#7dd3fc' : '#d8b4fe';
+          ctx.save();
+          ctx.globalAlpha = morphEase;
+          ctx.fillStyle = badgeColor;
+          ctx.font = `900 ${Math.max(12, Math.floor(size * 0.15))}px sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('◀', -cardW * 0.62 - 10 - wobble, 0);
+          ctx.fillText('▶', cardW * 0.62 + 10 + wobble, 0);
+          ctx.restore();
+        }
+
+        if (t.isBoss && t.finishReady && size > 40) {
+          const lift = Math.sin(nowMs * 0.022) * 8;
+          ctx.fillStyle = '#ffffff';
+          ctx.font = `900 ${Math.max(20, Math.floor(size * 0.22))}px sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('▲', 0, -cardH / 2 - 34 - lift);
+        }
+
+        if (t.kind === 'GREEN' && size > 38) {
+          const pipR = Math.max(3.4, size * 0.04);
+          const pipY = -cardH / 2 - pipR - 9;
+          const pipGap = pipR * 2.5;
+          const totalPips = t.maxHp || 5;
+          const startX = -((totalPips - 1) * pipGap) / 2;
+
+          for (let p = 0; p < totalPips; p++) {
+            const px = startX + p * pipGap;
+            ctx.beginPath();
+            ctx.arc(px, pipY, pipR, 0, Math.PI * 2);
+            if (p < t.hp) {
+              ctx.fillStyle = '#34d399';
+              ctx.strokeStyle = '#ffffff';
+              ctx.lineWidth = 1.4;
+              ctx.fill();
+              ctx.stroke();
+            } else {
+              ctx.fillStyle = 'rgba(15, 23, 42, 0.82)';
+              ctx.strokeStyle = 'rgba(148, 163, 184, 0.5)';
+              ctx.lineWidth = 1.2;
+              ctx.fill();
+              ctx.stroke();
+            }
+          }
+
+          if (morphEase > 0.35) {
+            const bounce = Math.sin(nowMs * 0.016) * 5;
+            const chevW = Math.max(10, size * 0.14);
+            const chevH = Math.max(6, size * 0.08);
+            const topY = -orbR - pipR * 2 - 18 - bounce;
+            const botY = orbR + 14 + bounce;
+
+            ctx.save();
+            ctx.globalAlpha = morphEase;
+            ctx.strokeStyle = '#6ee7b7';
+            ctx.lineWidth = 3.2;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+
+            ctx.beginPath();
+            ctx.moveTo(-chevW, topY + chevH);
+            ctx.lineTo(0, topY);
+            ctx.lineTo(chevW, topY + chevH);
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.moveTo(-chevW, botY);
+            ctx.lineTo(0, botY + chevH);
+            ctx.lineTo(chevW, botY);
+            ctx.stroke();
+            ctx.restore();
+          }
+        }
+
+        ctx.restore();
+      }
+
+      function evalPunchCurve(punchAmt) {
+        if (punchAmt <= 0.001) {
+          return { reach: 0, vel: 0, phase: 'idle', progress: 0, impactGlow: 0 };
+        }
+        const p = 1 - Math.max(0, Math.min(1, punchAmt));
+        if (p < 0.12) {
+          const t = p / 0.12;
+          return {
+            reach: -0.18 * Math.sin(t * Math.PI),
+            vel: -0.45,
+            phase: 'windup',
+            progress: p,
+            impactGlow: 0
+          };
+        }
+        if (p < 0.30) {
+          const t = (p - 0.12) / 0.18;
+          const snap = 1 - Math.pow(1 - t, 3.3);
+          return {
+            reach: -0.04 + 1.12 * snap,
+            vel: 1.0 - t * 0.45,
+            phase: 'snap',
+            progress: p,
+            impactGlow: Math.max(0, (t - 0.55) / 0.45)
+          };
+        }
+        if (p < 0.48) {
+          const t = (p - 0.30) / 0.18;
+          return {
+            reach: 1.08 - 0.10 * t,
+            vel: 0.15 * (1 - t),
+            phase: 'impact',
+            progress: p,
+            impactGlow: 1 - t
+          };
+        }
+        const t = (p - 0.48) / 0.52;
+        const rec = 1 - Math.pow(1 - t, 2.2);
+        return {
+          reach: 0.98 * (1 - rec),
+          vel: -0.25 * (1 - t),
+          phase: 'recover',
+          progress: p,
+          impactGlow: 0
+        };
+      }
+
+      function drawFirstPersonHands() {
+        const isPowered = STATE.feverTimer > 0 || STATE.onePunchTimer > 0;
+        const bobX = Math.cos(STATE.runCycle) * 6;
+        const bobY = Math.abs(Math.sin(STATE.runCycle)) * 9;
+        const skin = getEquippedSkin();
+
+        function computeFistPose(side, punchAmt, style) {
+          const isLeft = side === 'left';
+          const dirSign = isLeft ? 1 : -1;
+          const baseX = isLeft ? W * 0.16 + bobX : W * 0.84 + bobX;
+          const baseY = H * 0.86 + bobY;
+
+          let shoulderX = isLeft ? -W * 0.10 : W * 1.10;
+          let shoulderY = H + 76;
+
+          const c = evalPunchCurve(punchAmt);
+          const r = c.reach;
+          const rPos = Math.max(0, r);
+
+          let x = baseX;
+          let y = baseY;
+          let scale = 1.0;
+          let rot = isLeft ? 0.30 : -0.30;
+          let activeStyle = punchAmt > 0.01 ? style : 'idle';
+
+          if (punchAmt > 0.01) {
+            if (style === 'hook') {
+              // Side-to-side horizontal hook starting from outer mid-height edge
+              const hookStartX = isLeft ? -26 : W + 26;
+              const hookStartY = H * 0.57;
+              const hookEndX = vpX + dirSign * 78;
+              const hookEndY = H * 0.49;
+
+              shoulderX = isLeft ? -W * 0.28 : W * 1.28;
+              shoulderY = H * 0.74;
+
+              if (r < 0) {
+                const wT = Math.min(1, Math.abs(r) / 0.18);
+                x = baseX + (hookStartX - baseX) * wT;
+                y = baseY + (hookStartY - baseY) * wT;
+                scale = 1.04;
+              } else {
+                const hT = Math.min(1.08, rPos);
+                x = hookStartX + (hookEndX - hookStartX) * hT;
+                y = hookStartY + (hookEndY - hookStartY) * hT - Math.sin(Math.min(1, hT) * Math.PI) * 24;
+                // Swells closer to camera mid-swing, then settles into target
+                scale = 1.05 + Math.sin(Math.min(1, hT) * Math.PI) * 0.34;
+              }
+              const armAng = Math.atan2(y - shoulderY, x - shoulderX) + Math.PI * 0.5;
+              rot = armAng + dirSign * 0.22 * rPos;
+            } else if (style === 'uppercut') {
+              // Dramatic rising uppercut ONLY for finishers
+              const dipX = vpX - dirSign * 44;
+              const dipY = H + 42;
+              const topX = vpX + dirSign * 6;
+              const topY = H * 0.35;
+
+              shoulderX = isLeft ? W * 0.20 : W * 0.80;
+              shoulderY = H + 125;
+
+              if (r < 0) {
+                const wT = Math.min(1, Math.abs(r) / 0.18);
+                x = baseX + (dipX - baseX) * wT;
+                y = baseY + (dipY - baseY) * wT;
+                scale = 1.12;
+              } else {
+                const uT = Math.min(1.08, rPos);
+                x = dipX + (topX - dipX) * uT + dirSign * Math.sin(Math.min(1, uT) * Math.PI) * 24;
+                y = dipY + (topY - dipY) * uT;
+                scale = 1.12 + uT * 0.34;
+              }
+              rot = Math.atan2(y - shoulderY, x - shoulderX) + Math.PI * 0.5;
+            } else {
+              // Jab & Cross: 1st-person forward depth thrust from side guard into corridor center
+              const isCross = style === 'cross';
+              const targetX = vpX + (isCross ? dirSign * 14 : -dirSign * 14);
+              const targetY = isCross ? H * 0.495 : H * 0.515;
+
+              // Pull slightly back-outward on windup, then drive straight forward into depth
+              const pullBackX = baseX - dirSign * 18;
+              const pullBackY = baseY + 18;
+
+              if (r < 0) {
+                const wT = Math.min(1, Math.abs(r) / 0.18);
+                x = baseX + (pullBackX - baseX) * wT;
+                y = baseY + (pullBackY - baseY) * wT;
+                scale = 1.0 + wT * 0.10;
+              } else {
+                const sT = Math.min(1.08, rPos);
+                x = baseX + (targetX - baseX) * sT;
+                y = baseY + (targetY - baseY) * sT;
+                // True 3D foreshortening: grows slightly near chest, then recedes slightly into depth at full extension
+                scale = 1.0 + Math.sin(Math.min(1, sT) * Math.PI) * 0.14 - sT * (isCross ? 0.08 : 0.15);
+              }
+              // Align fist directly along diagonal shoulder-to-target thrust vector!
+              const armAng = Math.atan2(y - shoulderY, x - shoulderX) + Math.PI * 0.5;
+              rot = armAng + dirSign * (isCross ? 0.24 : 0.15) * rPos;
+            }
+          } else {
+            const idleAng = Math.atan2(y - shoulderY, x - shoulderX) + Math.PI * 0.5;
+            rot = idleAng * 0.55;
+          }
+
+          let sx = scale;
+          let sy = scale;
+          if (c.phase === 'snap') {
+            sx = scale * (1 - 0.10 * c.vel);
+            sy = scale * (1 + 0.18 * c.vel);
+          } else if (c.phase === 'impact') {
+            sx = scale * (1 + 0.18 * c.impactGlow);
+            sy = scale * (1 - 0.14 * c.impactGlow);
+          } else if (c.phase === 'windup') {
+            sx = scale * 1.06;
+            sy = scale * 0.94;
+          }
+
+          if (!isLeft && STATE.hands.swipeAnim > 0) {
+            const sEase = Math.sin(STATE.hands.swipeAnim * Math.PI);
+            x += (vpX - baseX) * sEase * 0.65;
+            y += STATE.hands.swipeDir * 150 * sEase - 65 * sEase;
+            sx += sEase * 0.2;
+            sy += sEase * 0.2;
+            rot = Math.atan2(y - shoulderY, x - shoulderX) + Math.PI * 0.5 + STATE.hands.swipeDir * 0.35 * sEase;
+            activeStyle = 'swipe';
+          }
+
+          if (STATE.hands.hookAnim > 0 && ((STATE.hands.hookDir > 0 && isLeft) || (STATE.hands.hookDir < 0 && !isLeft))) {
+            const hEase = Math.sin(STATE.hands.hookAnim * Math.PI);
+            shoulderX = isLeft ? -W * 0.26 : W * 1.26;
+            shoulderY = H * 0.72;
+            x = (isLeft ? -20 : W + 20) + STATE.hands.hookDir * W * 0.74 * hEase;
+            y = H * 0.56 - Math.sin(hEase * Math.PI) * 32;
+            sx = 1.05 + hEase * 0.35;
+            sy = 1.05 + hEase * 0.35;
+            rot = Math.atan2(y - shoulderY, x - shoulderX) + Math.PI * 0.5;
+            activeStyle = 'hook';
+          }
+
+          if (!isLeft && STATE.hands.uppercutAnim > 0) {
+            const uEase = Math.sin(STATE.hands.uppercutAnim * Math.PI);
+            shoulderX = W * 0.72;
+            shoulderY = H + 120;
+            x = baseX + (vpX - baseX) * uEase * 0.92;
+            y = H + 20 - H * 0.66 * uEase;
+            sx = 1.1 + uEase * 0.52;
+            sy = 1.1 + uEase * 0.62;
+            rot = Math.atan2(y - shoulderY, x - shoulderX) + Math.PI * 0.5;
+            activeStyle = 'uppercut';
+          }
+
+          return { baseX, baseY, shoulderX, shoulderY, x, y, sx, sy, rot, curve: c, isLeft, activeStyle };
+        }
+
+        function drawPerspectiveForearm(pose, alpha) {
+          const { shoulderX, shoulderY, x, y, sx, isLeft } = pose;
+          const dx = x - shoulderX;
+          const dy = y - shoulderY;
+          const dist = Math.hypot(dx, dy);
+          if (dist < 12) return;
+
+          const ux = dx / dist;
+          const uy = dy / dist;
+          const px = -uy;
+          const py = ux;
+
+          // Tapered perspective sleeve: wide near camera corner -> narrower at wrist
+          const wristDist = Math.max(8, dist - 10 * sx);
+          const wx = shoulderX + ux * wristDist;
+          const wy = shoulderY + uy * wristDist;
+          const cuffStart = Math.max(0, wristDist - 14 * sx);
+          const cx0 = shoulderX + ux * cuffStart;
+          const cy0 = shoulderY + uy * cuffStart;
+
+          const shoulderHalfW = 48;
+          const wristHalfW = 21 * Math.max(0.78, Math.min(1.25, sx));
+          const cuffHalfW = wristHalfW + 3;
+
+          ctx.save();
+          ctx.globalAlpha = alpha;
+
+          // Suit jacket sleeve trapezoid
+          const sleeveGrad = ctx.createLinearGradient(shoulderX, shoulderY, wx, wy);
+          sleeveGrad.addColorStop(0, '#0f172a');
+          sleeveGrad.addColorStop(0.55, '#1e293b');
+          sleeveGrad.addColorStop(1, '#334155');
+          ctx.fillStyle = sleeveGrad;
+          ctx.beginPath();
+          ctx.moveTo(shoulderX + px * shoulderHalfW, shoulderY + py * shoulderHalfW);
+          ctx.lineTo(shoulderX - px * shoulderHalfW, shoulderY - py * shoulderHalfW);
+          ctx.lineTo(cx0 - px * cuffHalfW, cy0 - py * cuffHalfW);
+          ctx.lineTo(cx0 + px * cuffHalfW, cy0 + py * cuffHalfW);
+          ctx.closePath();
+          ctx.fill();
+
+          // Subtle sleeve highlight crease along outer edge
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          const edgeSign = isLeft ? -1 : 1;
+          ctx.moveTo(shoulderX + px * (shoulderHalfW * 0.72 * edgeSign), shoulderY + py * (shoulderHalfW * 0.72 * edgeSign));
+          ctx.lineTo(cx0 + px * (cuffHalfW * 0.72 * edgeSign), cy0 + py * (cuffHalfW * 0.72 * edgeSign));
+          ctx.stroke();
+
+          // Crisp white shirt cuff band at wrist
+          ctx.fillStyle = '#f8fafc';
+          ctx.strokeStyle = 'rgba(15, 23, 42, 0.25)';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(cx0 + px * cuffHalfW, cy0 + py * cuffHalfW);
+          ctx.lineTo(cx0 - px * cuffHalfW, cy0 - py * cuffHalfW);
+          ctx.lineTo(wx - px * wristHalfW, wy - py * wristHalfW);
+          ctx.lineTo(wx + px * wristHalfW, wy + py * wristHalfW);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.restore();
+        }
+
+        function drawHandGraphic(pose, style, punchAmt, alpha) {
+          const { x, y, sx, sy, rot, curve, isLeft, activeStyle } = pose;
+
+          const isSwipingNow = (!isLeft && STATE.hands.swipeAnim > 0.15) || STATE.hands.hookAnim > 0.15;
+          const isUppercutNow = (!isLeft && STATE.hands.uppercutAnim > 0.12) || (punchAmt > 0.12 && style === 'uppercut');
+          const isHookNow = (STATE.hands.hookAnim > 0.15) || (punchAmt > 0.12 && style === 'hook');
+          const skinAsset = skin.id !== 'fist' ? getAsset(`skin_${skin.id}`) : null;
+          const sheetAsset = !skinAsset ? getAsset('hand_punch_sheet') : null;
+
+          // Check custom sprite first
+          let customSpr = null;
+          let sheetSlice = null;
+          if (sheetAsset && !isSwipingNow && punchAmt > 0.04 && sheetAsset.naturalWidth >= sheetAsset.naturalHeight * 1.6) {
+            const frames = Math.max(2, Math.round(sheetAsset.naturalWidth / sheetAsset.naturalHeight));
+            const fw = sheetAsset.naturalWidth / frames;
+            const fh = sheetAsset.naturalHeight;
+            let frameIdx = 0;
+            if (curve.phase === 'windup') frameIdx = 0;
+            else if (curve.phase === 'snap') frameIdx = Math.min(frames - 1, Math.max(1, Math.floor((frames - 1) * 0.55)));
+            else if (curve.phase === 'impact') frameIdx = frames - 1;
+            else frameIdx = Math.max(0, Math.min(frames - 2, Math.round((1 - (curve.progress - 0.48) / 0.52) * (frames - 2))));
+            sheetSlice = { img: sheetAsset, sx: frameIdx * fw, fw, fh };
+          } else {
+            customSpr = skinAsset;
+            if (!customSpr) {
+              if (isSwipingNow) {
+                customSpr = getAsset('hand_swipe') || getAsset('hand_hook') || getAsset('hand_idle');
+              } else if (isUppercutNow) {
+                customSpr = getAsset('hand_uppercut') || getAsset('hand_punch_2') || getAsset('hand_punch') || getAsset('hand_idle');
+              } else if (isHookNow) {
+                customSpr = getAsset('hand_hook') || getAsset('hand_punch_2') || getAsset('hand_punch') || getAsset('hand_idle');
+              } else if (punchAmt > 0.04) {
+                if (curve.phase === 'windup') {
+                  customSpr = getAsset('hand_windup') || getAsset('hand_idle');
+                } else if (curve.phase === 'impact') {
+                  customSpr = getAsset('hand_punch_2') || getAsset('hand_punch') || getAsset('hand_punch_1') || getAsset('hand_idle');
+                } else {
+                  customSpr = getAsset('hand_punch_1') || getAsset('hand_punch') || getAsset('hand_idle');
+                }
+              } else {
+                customSpr = getAsset('hand_idle');
+              }
+            }
+          }
+
+          if (sheetSlice || customSpr) {
+            ctx.save();
+            ctx.globalAlpha = alpha;
+            ctx.translate(x, y);
+            ctx.rotate(rot);
+            ctx.scale(sx, sy);
+            if (alpha > 0.7 && (isPowered || STATE.combo >= 25)) {
+              ctx.shadowColor = STATE.combo >= 100
+                ? `hsl(${(performance.now() * 0.4) % 360}, 95%, 60%)`
+                : (STATE.combo >= 50 ? '#fb923c' : (isPowered ? '#fbbf24' : '#38bdf8'));
+              ctx.shadowBlur = 24;
+            }
+            if (isLeft) ctx.scale(-1, 1);
+            const hw = 152;
+            if (sheetSlice) {
+              ctx.drawImage(sheetSlice.img, sheetSlice.sx, 0, sheetSlice.fw, sheetSlice.fh, -hw / 2, -hw * 0.62, hw, hw);
+            } else {
+              ctx.drawImage(customSpr, -hw / 2, -hw * 0.62, hw, hw);
+            }
+            ctx.restore();
+            return;
+          }
+
+          // Procedural 1st-person perspective forearm (anchored to screen corner / side!)
+          drawPerspectiveForearm(pose, alpha);
+
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.translate(x, y);
+          ctx.rotate(rot);
+          ctx.scale(sx, sy);
+
+          if (alpha > 0.7 && (isPowered || STATE.combo >= 25)) {
+            ctx.shadowColor = STATE.combo >= 100
+              ? `hsl(${(performance.now() * 0.4) % 360}, 95%, 60%)`
+              : (STATE.combo >= 50 ? '#fb923c' : (isPowered ? '#fbbf24' : '#38bdf8'));
+            ctx.shadowBlur = 24;
+          }
+
+          const fistFill = STATE.feverTimer > 0 ? '#fb923c' : (STATE.onePunchTimer > 0 ? '#34d399' : skin.fill);
+          ctx.fillStyle = fistFill;
+          ctx.strokeStyle = skin.stroke;
+          ctx.lineWidth = 2.8;
+
+          if (activeStyle === 'jab' || activeStyle === 'cross') {
+            // Pronated top-back view of fist thrusting STRAIGHT FORWARD into the target!
+            ctx.beginPath();
+            ctx.roundRect(-31, -34, 62, 42, 14);
+            ctx.fill();
+            ctx.stroke();
+
+            // Prominent forward-facing knuckle bar along the top edge
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.34)';
+            for (let k = 0; k < 4; k++) {
+              ctx.beginPath();
+              ctx.ellipse(-20 + k * 13.3, -27, 5.2, 3.8, 0, 0, Math.PI * 2);
+              ctx.fill();
+            }
+            // Subtle back-of-hand tendon lines receding toward wrist (depth cue!)
+            ctx.strokeStyle = 'rgba(15, 23, 42, 0.2)';
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            ctx.moveTo(-16, -24); ctx.lineTo(-10, 4);
+            ctx.moveTo(0, -25);   ctx.lineTo(0, 4);
+            ctx.moveTo(16, -24);  ctx.lineTo(10, 4);
+            ctx.stroke();
+          } else if (activeStyle === 'hook') {
+            // Side-profile hooking fist sweeping horizontally!
+            ctx.beginPath();
+            ctx.roundRect(-26, -38, 52, 48, 16);
+            ctx.fill();
+            ctx.stroke();
+
+            // Side knuckle impact ridge on the leading edge
+            const leadX = isLeft ? 16 : -16;
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.38)';
+            ctx.beginPath();
+            ctx.roundRect(leadX - 6, -33, 12, 34, 6);
+            ctx.fill();
+
+            // Folded fingers along the side
+            ctx.strokeStyle = 'rgba(15, 23, 42, 0.26)';
+            ctx.lineWidth = 2;
+            for (let f = 0; f < 3; f++) {
+              const fy = -24 + f * 9;
+              ctx.beginPath();
+              ctx.moveTo(-14, fy);
+              ctx.lineTo(14, fy);
+              ctx.stroke();
+            }
+          } else {
+            // Guard / Uppercut view (curled fingers + thumb wrap facing upward/inward)
+            ctx.beginPath();
+            ctx.roundRect(-29, -37, 58, 48, 16);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.28)';
+            for (let k = 0; k < 4; k++) {
+              ctx.beginPath();
+              ctx.arc(-18 + k * 12, -26, 4.5, 0, Math.PI * 2);
+              ctx.fill();
+            }
+            ctx.strokeStyle = 'rgba(15, 23, 42, 0.24)';
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            ctx.moveTo(-12, -35); ctx.lineTo(-12, -14);
+            ctx.moveTo(0, -36);   ctx.lineTo(0, -14);
+            ctx.moveTo(12, -35);  ctx.lineTo(12, -14);
+            ctx.stroke();
+
+            const thumbX = isLeft ? 18 : -18;
+            ctx.fillStyle = fistFill;
+            ctx.strokeStyle = skin.stroke;
+            ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            ctx.roundRect(thumbX - 10, -14, 20, 15, 7);
+            ctx.fill();
+            ctx.stroke();
+          }
+
+          if (skin.id === 'keyboard') {
+            ctx.fillStyle = '#38bdf8';
+            for (let kr = 0; kr < 2; kr++) {
+              for (let kc = 0; kc < 4; kc++) {
+                ctx.fillRect(-21 + kc * 11, -28 + kr * 12, 8, 7);
+              }
+            }
+          } else if (skin.id === 'tumbler') {
+            ctx.fillStyle = '#0ea5e9';
+            ctx.fillRect(-22, -19, 44, 11);
+            ctx.fillStyle = '#f8fafc';
+            ctx.fillRect(-24, -36, 48, 7);
+          } else if (skin.id === 'corpcard') {
+            ctx.fillStyle = '#fef08a';
+            ctx.fillRect(-19, -23, 15, 11);
+            ctx.fillStyle = '#b45309';
+            ctx.font = '900 10px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('VIP', 11, -14);
+          } else if (skin.id === 'gauntlet') {
+            ctx.strokeStyle = '#f0abfc';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.moveTo(-14, -26);
+            ctx.lineTo(2, -16);
+            ctx.lineTo(-4, -8);
+            ctx.lineTo(14, -2);
+            ctx.stroke();
+          }
+
+          if (alpha > 0.7 && curve.impactGlow > 0.08) {
+            ctx.strokeStyle = isPowered ? '#fde047' : '#ffffff';
+            ctx.globalAlpha = curve.impactGlow * 0.78;
+            ctx.lineWidth = 3.5;
+            if (activeStyle === 'jab' || activeStyle === 'cross') {
+              // Forward perspective impact ring right around the punching knuckles!
+              ctx.beginPath();
+              ctx.ellipse(0, -32, 34 + (1 - curve.impactGlow) * 18, 13 + (1 - curve.impactGlow) * 8, 0, 0, Math.PI * 2);
+              ctx.stroke();
+            } else {
+              ctx.beginPath();
+              ctx.arc(0, -24, 30 + (1 - curve.impactGlow) * 16, Math.PI * 1.05, Math.PI * 1.95);
+              ctx.stroke();
+            }
+          }
+
+          ctx.restore();
+        }
+
+        function drawPunchArc(pose, style, punchAmt) {
+          const c = pose.curve;
+          if (punchAmt <= 0.44 || (c.phase !== 'snap' && c.phase !== 'impact')) return;
+          const trailAlpha = c.phase === 'snap' ? 0.52 : c.impactGlow * 0.45;
+          if (trailAlpha <= 0.03) return;
+
+          const trailColor = STATE.feverTimer > 0
+            ? '#fb923c'
+            : (STATE.onePunchTimer > 0 ? '#34d399' : (skin.id !== 'fist' ? skin.particle : '#ffffff'));
+
+          ctx.save();
+          ctx.lineCap = 'round';
+          const dirSign = pose.isLeft ? 1 : -1;
+
+          if (style === 'hook') {
+            // Wide horizontal slash arc across the enemy!
+            const startX = pose.isLeft ? -16 : W + 16;
+            const startY = H * 0.56;
+            const midX = (startX + pose.x) * 0.5;
+            const midY = H * 0.47;
+
+            ctx.globalAlpha = trailAlpha;
+            ctx.strokeStyle = trailColor;
+            ctx.lineWidth = 22;
+            ctx.beginPath();
+            ctx.moveTo(startX, startY);
+            ctx.quadraticCurveTo(midX, midY, pose.x, pose.y);
+            ctx.stroke();
+
+            ctx.globalAlpha = trailAlpha * 1.3;
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 5;
+            ctx.beginPath();
+            ctx.moveTo(startX, startY);
+            ctx.quadraticCurveTo(midX, midY, pose.x, pose.y);
+            ctx.stroke();
+          } else if (style === 'uppercut') {
+            // Rising vertical arc from bottom
+            const startX = vpX - dirSign * 36;
+            const startY = H + 10;
+            const midX = (startX + pose.x) * 0.5 + dirSign * 28;
+            const midY = (startY + pose.y) * 0.5;
+
+            ctx.globalAlpha = trailAlpha;
+            ctx.strokeStyle = trailColor;
+            ctx.lineWidth = 20;
+            ctx.beginPath();
+            ctx.moveTo(startX, startY);
+            ctx.quadraticCurveTo(midX, midY, pose.x, pose.y - 10);
+            ctx.stroke();
+
+            ctx.globalAlpha = trailAlpha * 1.3;
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 5;
+            ctx.beginPath();
+            ctx.moveTo(startX, startY);
+            ctx.quadraticCurveTo(midX, midY, pose.x, pose.y - 10);
+            ctx.stroke();
+          } else {
+            // Jab / Cross: crisp forward thrust speed lines along the arm vector!
+            const dx = pose.x - pose.shoulderX;
+            const dy = pose.y - pose.shoulderY;
+            const len = Math.max(1, Math.hypot(dx, dy));
+            const ux = dx / len;
+            const uy = dy / len;
+            const px = -uy;
+            const py = ux;
+
+            ctx.globalAlpha = trailAlpha;
+            ctx.strokeStyle = trailColor;
+            ctx.lineWidth = 3.5;
+            for (const off of [-24, 0, 24]) {
+              const tail = off === 0 ? 125 : 88;
+              ctx.beginPath();
+              ctx.moveTo(pose.x + px * off - ux * tail, pose.y + py * off - uy * tail);
+              ctx.lineTo(pose.x + px * off - ux * 16, pose.y + py * off - uy * 16);
+              ctx.stroke();
+            }
+          }
+          ctx.restore();
+        }
+
+        function drawFist(side, punchAmt, style) {
+          const pose = computeFistPose(side, punchAmt, style);
+          drawPunchArc(pose, style, punchAmt);
+
+          if (punchAmt > 0.48 && (pose.curve.phase === 'snap' || pose.curve.phase === 'impact')) {
+            const ghostOffsets = [0.16, 0.08];
+            const ghostAlphas = [0.14, 0.26];
+            for (let g = 0; g < ghostOffsets.length; g++) {
+              const gAmt = Math.min(0.96, punchAmt + ghostOffsets[g]);
+              const gPose = computeFistPose(side, gAmt, style);
+              drawHandGraphic(gPose, style, gAmt, ghostAlphas[g]);
+            }
+          }
+
+          drawHandGraphic(pose, style, punchAmt, 1.0);
+        }
+
+        drawFist('left', STATE.hands.leftPunch, STATE.hands.leftStyle);
+        drawFist('right', STATE.hands.rightPunch, STATE.hands.rightStyle);
+      }
+
+      function drawEffects() {
+        for (const fp of STATE.flyingPeople) {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, fp.life / fp.maxLife);
+          ctx.translate(fp.x, fp.y);
+          ctx.rotate(fp.rot);
+          const fpSpr = fp.assetKey && (getAsset(`${fp.assetKey}_hit`) || getAsset(fp.assetKey));
+          if (fpSpr) {
+            const s = fp.size * 0.86;
+            ctx.drawImage(fpSpr, -s / 2, -s / 2, s, s);
+          } else {
+            ctx.font = `${Math.floor(fp.size * 0.55)}px sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(fp.icon, 0, 0);
+          }
+          ctx.restore();
+        }
+
+        const fxHitImg = getAsset('fx_hit');
+        for (const hb of STATE.hitBursts) {
+          const p = 1 - hb.life / hb.maxLife;
+          const alpha = Math.max(0, hb.life / hb.maxLife);
+          const sc = 0.72 + p * 0.55;
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.translate(hb.x, hb.y);
+          ctx.rotate(hb.rot);
+          ctx.scale(sc, sc);
+          if (fxHitImg) {
+            ctx.drawImage(fxHitImg, -hb.size / 2, -hb.size / 2, hb.size, hb.size);
+          } else {
+            const spikes = 8;
+            const outerR = hb.size * 0.52;
+            const innerR = hb.size * 0.22;
+            ctx.fillStyle = hb.color;
+            ctx.beginPath();
+            for (let k = 0; k < spikes * 2; k++) {
+              const r = k % 2 === 0 ? outerR : innerR;
+              const a = (Math.PI * k) / spikes;
+              if (k === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+              else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+            }
+            ctx.closePath();
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+
+        for (const sw of STATE.shockwaves) {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, sw.life / sw.maxLife);
+          ctx.strokeStyle = sw.color;
+          ctx.lineWidth = 7 * (sw.life / sw.maxLife);
+          ctx.beginPath();
+          ctx.arc(sw.x, sw.y, sw.radius, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        for (const st of STATE.swipeStreaks) {
+          const progress = 1 - st.life / st.maxLife;
+          const alpha = Math.max(0, st.life / st.maxLife);
+          const len = st.isSuccess ? 180 : 105;
+
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.strokeStyle = st.color;
+          ctx.lineWidth = st.isSuccess ? 7 : 3.5;
+          ctx.lineCap = 'round';
+
+          if (st.axis === 'H') {
+            const xStart = st.x - st.dir * (len * 0.45) + st.dir * progress * 85;
+            const xEnd = xStart + st.dir * len;
+            ctx.beginPath();
+            ctx.moveTo(xStart, st.y);
+            ctx.lineTo(xEnd, st.y);
+            ctx.stroke();
+            if (st.isSuccess) {
+              ctx.lineWidth = 3;
+              ctx.beginPath();
+              ctx.moveTo(xStart + st.dir * 20, st.y - 18);
+              ctx.lineTo(xEnd - st.dir * 20, st.y - 18);
+              ctx.moveTo(xStart + st.dir * 20, st.y + 18);
+              ctx.lineTo(xEnd - st.dir * 20, st.y + 18);
+              ctx.stroke();
+            }
+          } else {
+            const yStart = st.y - st.dir * (len * 0.45) + st.dir * progress * 85;
+            const yEnd = yStart + st.dir * len;
+            ctx.beginPath();
+            ctx.moveTo(st.x, yStart);
+            ctx.lineTo(st.x, yEnd);
+            ctx.stroke();
+            if (st.isSuccess) {
+              ctx.lineWidth = 3;
+              ctx.beginPath();
+              ctx.moveTo(st.x - 18, yStart + st.dir * 20);
+              ctx.lineTo(st.x - 18, yEnd - st.dir * 20);
+              ctx.moveTo(st.x + 18, yStart + st.dir * 20);
+              ctx.lineTo(st.x + 18, yEnd - st.dir * 20);
+              ctx.stroke();
+            }
+          }
+          ctx.restore();
+        }
+
+        for (const p of STATE.particles) {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+          ctx.restore();
+        }
+
+        for (const ft of STATE.floatingTexts) {
+          const alpha = Math.min(1, (ft.life / ft.maxLife) * 1.6);
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, alpha);
+          ctx.translate(ft.x, ft.y);
+          ctx.scale(ft.scale, ft.scale);
+          ctx.font = '900 17px Pretendard, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.lineWidth = 4;
+          ctx.strokeStyle = 'rgba(15, 23, 42, 0.9)';
+          ctx.strokeText(ft.text, 0, 0);
+          ctx.fillStyle = ft.color;
+          ctx.fillText(ft.text, 0, 0);
+          ctx.restore();
+        }
+
+        if (STATE.feverTimer > 0) {
+          ctx.strokeStyle = '#f97316';
+          ctx.lineWidth = 9;
+          ctx.strokeRect(4, 4, W - 8, H - 8);
+        } else if (STATE.invulnTimer > 0 && Math.floor(performance.now() / 100) % 2 === 0) {
+          ctx.strokeStyle = '#10b981';
+          ctx.lineWidth = 8;
+          ctx.strokeRect(4, 4, W - 8, H - 8);
+        }
+
+        if (STATE.hitFlash > 0) {
+          ctx.fillStyle = `rgba(255, 255, 255, ${STATE.hitFlash * 0.42})`;
+          ctx.fillRect(0, 0, W, H);
+        }
+
+        if (STATE.redWarnFlash > 0) {
+          const vig = ctx.createRadialGradient(W * 0.5, H * 0.5, W * 0.22, W * 0.5, H * 0.5, Math.hypot(W, H) * 0.62);
+          vig.addColorStop(0, 'rgba(240, 68, 82, 0)');
+          vig.addColorStop(1, `rgba(240, 68, 82, ${STATE.redWarnFlash * 0.78})`);
+          ctx.fillStyle = vig;
+          ctx.fillRect(0, 0, W, H);
+        }
+
+        if (STATE.greenCollectFlash > 0) {
+          const gVig = ctx.createRadialGradient(W * 0.5, H * 0.5, W * 0.24, W * 0.5, H * 0.5, Math.hypot(W, H) * 0.62);
+          gVig.addColorStop(0, 'rgba(16, 185, 129, 0)');
+          gVig.addColorStop(1, `rgba(52, 211, 153, ${STATE.greenCollectFlash * 0.68})`);
+          ctx.fillStyle = gVig;
+          ctx.fillRect(0, 0, W, H);
+        }
+
+        if (STATE.stationBannerTimer > 0) {
+          const tAlpha = Math.min(1, STATE.stationBannerTimer * 2.2, (1.4 - STATE.stationBannerTimer) * 4);
+          if (tAlpha > 0) {
+            ctx.save();
+            ctx.globalAlpha = Math.max(0, tAlpha * 0.9);
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '900 18px Pretendard, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.lineWidth = 4;
+            ctx.strokeStyle = 'rgba(15, 23, 42, 0.85)';
+            ctx.strokeText(STATE.stationBannerTitle, W * 0.5, H * 0.21);
+            ctx.fillText(STATE.stationBannerTitle, W * 0.5, H * 0.21);
+            ctx.restore();
+          }
+        }
+      }
+
+      function render() {
+        ctx.save();
+        if (Math.abs(STATE.cameraTilt) > 0.0015 || STATE.cameraZoom > 0.001) {
+          ctx.translate(W * 0.5, H * 0.5);
+          if (STATE.cameraZoom > 0.001) {
+            const zScale = 1 + STATE.cameraZoom;
+            ctx.scale(zScale, zScale);
+          }
+          if (Math.abs(STATE.cameraTilt) > 0.0015) {
+            ctx.rotate(STATE.cameraTilt);
+          }
+          ctx.translate(-W * 0.5, -H * 0.5);
+        }
+        if (STATE.shakeTime > 0) {
+          const dx = (Math.random() - 0.5) * STATE.shakeIntensity * 2;
+          const dy = (Math.random() - 0.5) * STATE.shakeIntensity * 2;
+          ctx.translate(dx, dy);
+        }
+
+        drawSubwayCorridor();
+        drawSpeedLines();
+
+        for (let i = STATE.targets.length - 1; i >= 0; i--) {
+          drawTarget(STATE.targets[i], i === 0);
+        }
+
+        drawFirstPersonHands();
+        drawEffects();
+
+        ctx.restore();
+      }
+
+      function gameLoop(now) {
+        const dt = Math.min(Math.max((now - lastTime) / 1000, 0), 0.05);
+        lastTime = now;
+        update(dt);
+        render();
+        rafId = requestAnimationFrame(gameLoop);
+      }
+
+      function ensureLoopRunning() {
+        if (!rafId) {
+          lastTime = performance.now();
+          rafId = requestAnimationFrame(gameLoop);
+        }
+      }
+
+      window.onload = () => {
+        resizeCanvas();
+        updateHUD();
+        ensureLoopRunning();
+      };
+    })();
+  </script>
+</body>
+</html>
